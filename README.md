@@ -7,19 +7,20 @@ A Nuxt 4 starter set up for AI-assisted development with **Claude Code, Codex, C
 ## Quick start
 
 ```bash
-# 1. Create a project from this template (Nuxt's own project creator)
-npm create nuxt@latest my-app -- -t gh:razmatinyan/nuxt-ai-starter --no-install
-cd my-app
-
-# 2. Run the setup wizard (no dependencies needed, it installs them)
-node ai/setup/index.mjs
+npm create nuxt-ai-starter@latest my-app
+# or
+pnpm create nuxt-ai-starter my-app
 ```
 
-Other ways to get the files (all give you a fresh copy without this repo's git history):
+This downloads the template into `my-app`, runs `git init` and starts the setup wizard, which installs everything you pick. Skip the questions with wizard options: `npm create nuxt-ai-starter@latest my-app -- --preset saas --pm pnpm --yes`.
 
-- **GitHub:** "Use this template" on the repo page creates your own repo from it, then clone that.
-- **pnpm:** `pnpm create nuxt my-app -t gh:razmatinyan/nuxt-ai-starter --no-install`
-- **giget:** `npx giget@latest gh:razmatinyan/nuxt-ai-starter my-app`, the UnJS download tool that `create nuxt` uses under the hood.
+### Other ways to get the files
+
+Each gives you a fresh copy without this repo's git history. Then run the wizard yourself with `node ai/setup/index.mjs`, or just start the app (`npm run dev` / `pnpm dev`): the first run starts the wizard when setup hasn't run yet.
+
+- **GitHub:** "Use this template" on the repo page creates your own repo from it; clone that.
+- **Nuxt's creator:** `npm create nuxt@latest my-app -- -t gh:razmatinyan/nuxt-ai-starter --no-install`
+- **giget:** `npx giget@latest gh:razmatinyan/nuxt-ai-starter my-app`, the UnJS download tool that `create nuxt` and this starter's create command use under the hood.
 
 The wizard asks:
 
@@ -73,3 +74,9 @@ ai/plugin/                  Claude Code plugin: skills, subagents, format hook (
 app/ server/ shared/        the Nuxt app
 docs/                       architecture, decisions, AI workflow, evals
 ```
+
+## Working on the starter itself
+
+- `create/` is the `create-nuxt-ai-starter` npm package (download + wizard). Publish it from that folder; bump its `version` first.
+- `.github/workflows/starter.yml` runs the wizard with several module combinations and tests the create command on every push.
+- Both are template-only: the wizard deletes them from projects it sets up. So don't run the wizard in this repository itself; test it in a copy.

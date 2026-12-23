@@ -6,7 +6,7 @@
 		"node": ">=24"
 	},
 	"scripts": {
-		"dev": "nuxt dev",
+		"dev": "node ai/setup/first-run.mjs && nuxt dev",
 		"build": "nuxt build",
 		"generate": "nuxt generate",
 		"preview": "nuxt preview",

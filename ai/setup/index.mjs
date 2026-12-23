@@ -234,6 +234,10 @@ function done(config, stack) {
 	heading('Done')
 	stackSummary(config).forEach(line => process.stdout.write(`  ${line}\n`))
 	process.stdout.write(`\n  ${color.bold('Next')}\n`)
+	// Set by `npm create nuxt-ai-starter`, which runs the wizard from outside the project folder.
+	if (process.env.NUXT_AI_STARTER_DIR) {
+		process.stdout.write(`  • Go to the project: cd ${process.env.NUXT_AI_STARTER_DIR}\n`)
+	}
 	if (config.docker.services) {
 		process.stdout.write(`  • Start local services: ${p.run('services:up')}\n`)
 	}

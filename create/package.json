@@ -1,0 +1,37 @@
+{
+	"name": "create-nuxt-ai-starter",
+	"version": "0.1.0",
+	"description": "Create a Nuxt 4 project from the Nuxt AI starter and run its setup wizard: modules, AGENTS.md, skills, MCP and formatting for Claude Code, Codex, Cursor and Copilot.",
+	"type": "module",
+	"bin": {
+		"create-nuxt-ai-starter": "./index.mjs"
+	},
+	"files": [
+		"index.mjs"
+	],
+	"engines": {
+		"node": ">=24"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/razmatinyan/nuxt-ai-starter.git",
+		"directory": "create"
+	},
+	"homepage": "https://github.com/razmatinyan/nuxt-ai-starter#readme",
+	"bugs": "https://github.com/razmatinyan/nuxt-ai-starter/issues",
+	"author": "razmatinyan",
+	"keywords": [
+		"nuxt",
+		"nuxt4",
+		"create",
+		"starter",
+		"template",
+		"ai",
+		"claude-code",
+		"codex",
+		"agents-md"
+	],
+	"dependencies": {
+		"giget": "^3.3.2"
+	}
+}
