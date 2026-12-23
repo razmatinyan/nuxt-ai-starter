@@ -1,5 +1,6 @@
 # Nuxt AI starter
-n[![Starter smoke test](https://github.com/razmatinyan/nuxt-ai-starter/actions/workflows/starter.yml/badge.svg)](https://github.com/razmatinyan/nuxt-ai-starter/actions/workflows/starter.yml)
+
+[![Starter smoke test](https://github.com/razmatinyan/nuxt-ai-starter/actions/workflows/starter.yml/badge.svg)](https://github.com/razmatinyan/nuxt-ai-starter/actions/workflows/starter.yml)
 
 A Nuxt 4 starter set up for AI-assisted development with **Claude Code, Codex, Cursor and GitHub Copilot**. One setup wizard installs the modules you pick and writes the agent rules, skills, MCP config and formatting so people and agents produce the same code.
 

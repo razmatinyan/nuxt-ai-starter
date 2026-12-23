@@ -324,7 +324,7 @@ function ciWorkflow(config, stack) {
 	const p = pm(config.packageManager)
 	const steps = [
 		'      - uses: actions/checkout@v5',
-		...(isPnpm ? ['      - uses: pnpm/action-setup@v4'] : []),
+		...(isPnpm ? ['      - uses: pnpm/action-setup@v6'] : []),
 		`      - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
