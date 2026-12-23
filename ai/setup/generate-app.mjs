@@ -48,10 +48,30 @@ export function generateApp(config, stack, { force = false } = {}) {
 
 	track('.github/workflows/ci.yml', write('.github/workflows/ci.yml', ciWorkflow(config, stack)))
 
-	if (config.packageManager === 'pnpm') {
-		track('pnpm-workspace.yaml', write('pnpm-workspace.yaml', PNPM_WORKSPACE, { once: true }))
-	}
+	track('pnpm-workspace.yaml', writePnpmWorkspace(config))
 	return written.filter(Boolean)
+}
+
+/**
+ * pnpm skips versions newer than its minimum release age, so right after a release `pnpm dlx …@latest`
+ * (ai:config, ai:update) would run an older create-nuxt-ai-starter. Only that package is exempted.
+ * Also run on `ai:config`, so projects created before this setting get it.
+ */
+export function writePnpmWorkspace(config) {
+	if (config.packageManager !== 'pnpm') {
+		return false
+	}
+	if (!existsSync(path('pnpm-workspace.yaml'))) {
+		return write('pnpm-workspace.yaml', PNPM_WORKSPACE)
+	}
+	const current = readFileSync(path('pnpm-workspace.yaml'), 'utf8').replace(/\r\n/g, '\n')
+	if (/^\s*-\s*['"]?create-nuxt-ai-starter['"]?\s*$/m.test(current)) {
+		return false
+	}
+	const next = /^minimumReleaseAgeExclude:\s*$/m.test(current)
+		? current.replace(/^minimumReleaseAgeExclude:\s*$/m, 'minimumReleaseAgeExclude:\n  - create-nuxt-ai-starter')
+		: `${current.trimEnd()}\n\n${RELEASE_AGE_EXCLUDE}`
+	return write('pnpm-workspace.yaml', next, { keepComments: true })
 }
 
 // Written after installing: a postinstall script or nuxt.config module must not run before its package exists.
@@ -383,6 +403,12 @@ ${steps.join('\n')}
 
 // pnpm (v10.26+/12) only runs dependency install scripts allowed here; others fail the install.
 // Review new ones with `pnpm approve-builds` instead of allowing everything.
+const RELEASE_AGE_EXCLUDE = `# pnpm ignores versions younger than its minimum release age; the ai:config / ai:update command is exempt
+# so it always runs the latest starter release.
+minimumReleaseAgeExclude:
+  - create-nuxt-ai-starter
+`
+
 const PNPM_WORKSPACE = `# Dependencies allowed to run install scripts. Add new ones with: pnpm approve-builds
 allowBuilds:
   '@parcel/watcher': true
@@ -398,4 +424,5 @@ allowBuilds:
   # Explicitly skipped (optional speed-ups / not needed on Node):
   msgpackr-extract: false
   workerd: false
-`
+
+${RELEASE_AGE_EXCLUDE}`

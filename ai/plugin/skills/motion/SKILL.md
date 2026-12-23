@@ -11,8 +11,9 @@ Check "Stack notes" in AGENTS.md for which of the two are installed.
 
 | File | Does |
 | --- | --- |
-| `app/plugins/gsap.client.ts` | Registers GSAP plugins (ScrollTrigger) in the browser; refreshes ScrollTrigger after each page |
-| `app/composables/useGsap.ts` | `useGsap(setup, { scope })`: one `gsap.context` per component, reverted on unmount |
+| `app/lib/gsap.ts` | The one list of GSAP plugins: ScrollTrigger, ScrollToPlugin, SplitText, Flip, Observer, Draggable, MotionPathPlugin, CustomEase, DrawSVGPlugin, MorphSVGPlugin |
+| `app/plugins/gsap.client.ts` | Registers those plugins in the browser; refreshes ScrollTrigger after each page |
+| `app/composables/useGsap.ts` | `useGsap(setup, { scope })`: one `gsap.context` per component, reverted on unmount. `setup` gets `{ gsap, ScrollTrigger, SplitText, Flip, … }` |
 | `app/plugins/lenis.client.ts` | The single Lenis instance (`$lenis`). With GSAP: driven by `gsap.ticker`, updates ScrollTrigger on scroll |
 | `app/composables/useLenis.ts` | `useLenis(onScroll?)`: the instance (or `undefined`) plus a scroll listener removed on unmount |
 
@@ -39,7 +40,11 @@ useGsap(({ gsap }) => {
 - Content must be visible without JS: prefer `gsap.from()` (elements render visible on the server) and avoid CSS that hides content until an animation runs.
 - After layout changes that GSAP can't see (images loading, accordions), call `ScrollTrigger.refresh()`.
 - Use `markers: true` only while debugging; never commit it.
-- Register extra GSAP plugins (SplitText, Flip, MotionPathPlugin…) in `gsap.client.ts`, once.
+- **Plugins come from `useGsap()`'s arguments**, not new imports: `useGsap(({ gsap, SplitText, Flip }) => …)`. Outside a component, import them from `~/lib/gsap`. Never call `gsap.registerPlugin` elsewhere.
+- Need a plugin that isn't listed (TextPlugin, InertiaPlugin, ScrambleTextPlugin…)? Add it to `gsapPlugins` in `app/lib/gsap.ts`. Every listed plugin is in the client bundle, so remove ones the project never uses.
+- **SplitText:** create it inside `setup` with `autoSplit: true` and animate in `onSplit` (re-splits on resize and font load; reverted with the context). Keep the original text accessible: SplitText adds `aria-label` by default, don't turn it off.
+- **Flip:** `const state = Flip.getState(targets)`, change the DOM/classes, then `Flip.from(state, { duration, ease })`, inside a `contextSafe` handler.
+- **Scrolling to a position:** with Lenis installed use `lenis?.scrollTo`, not ScrollToPlugin (they fight). ScrollToPlugin is for projects without Lenis or for scrolling inner containers.
 
 ## Lenis rules
 

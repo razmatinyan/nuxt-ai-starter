@@ -1,11 +1,10 @@
-import { gsap } from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { gsap, gsapPlugins, ScrollTrigger } from '~/lib/gsap'
 
-// Registers GSAP plugins once, in the browser. Register more here (SplitText, Flip, … are free since GSAP 3.13).
+// Registers the GSAP plugins from app/lib/gsap.ts once, in the browser.
 export default defineNuxtPlugin({
 	name: 'gsap',
 	setup(nuxtApp) {
-		gsap.registerPlugin(ScrollTrigger)
+		gsap.registerPlugin(...Object.values(gsapPlugins))
 		// A new page changes the layout, so trigger positions must be measured again.
 		nuxtApp.hook('page:finish', () => {
 			requestAnimationFrame(() => ScrollTrigger.refresh())

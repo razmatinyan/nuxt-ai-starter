@@ -19,7 +19,7 @@ import {
 } from './catalog.mjs'
 import { closePrompts, color, heading, multiselect, select, step, text } from './prompts.mjs'
 import { resolveStack, stackSummary } from './resolve.mjs'
-import { generateApp, writeFinalConfig } from './generate-app.mjs'
+import { generateApp, writeFinalConfig, writePnpmWorkspace } from './generate-app.mjs'
 import { generateAgents } from './generate-agents.mjs'
 import { detectEditors, generateEditors, parseEditors } from './generate-editors.mjs'
 import {
@@ -81,6 +81,9 @@ async function main() {
 	list(generateEditors(config))
 
 	if (args['agents-only']) {
+		if (writePnpmWorkspace(config)) {
+			list(['pnpm-workspace.yaml (create-nuxt-ai-starter exempt from the minimum release age)'])
+		}
 		heading('Done')
 		process.stdout.write('  Agent files regenerated from ai.config.json. Commit them so the whole team gets the change.\n\n')
 		return

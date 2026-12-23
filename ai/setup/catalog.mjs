@@ -529,14 +529,15 @@ export const extras = {
 	'gsap': {
 		group: 'motion',
 		label: 'GSAP',
-		hint: 'animations + ScrollTrigger, with useGsap() for automatic cleanup',
+		hint: 'animations + popular plugins (ScrollTrigger, SplitText, Flip, Draggable, …), useGsap() cleans up',
 		deps: ['gsap'],
 		files: {
+			'app/lib/gsap.ts': template('motion/gsap.ts'),
 			'app/plugins/gsap.client.ts': template('motion/gsap.client.ts'),
 			'app/composables/useGsap.ts': template('motion/useGsap.ts'),
 		},
 		skills: ['motion'],
-		notes: ['Animation: GSAP with ScrollTrigger (registered in `app/plugins/gsap.client.ts`). Animate only through `useGsap()`, which scopes everything to the component and reverts it on unmount; never call `gsap.*` at the top level of `<script setup>`.'],
+		notes: ['Animation: GSAP. The popular plugins (ScrollTrigger, ScrollToPlugin, SplitText, Flip, Observer, Draggable, MotionPathPlugin, CustomEase, DrawSVGPlugin, MorphSVGPlugin) are listed in `app/lib/gsap.ts`, registered once and passed to `useGsap()`; add or remove plugins only there. Animate only through `useGsap()`, which scopes everything to the component and reverts it on unmount; never call `gsap.*` at the top level of `<script setup>`.'],
 	},
 	'lenis': {
 		group: 'motion',
