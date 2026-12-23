@@ -15,6 +15,7 @@
 //   notes            lines for the "Stack notes" section of AGENTS.md
 //   nextSteps        printed after setup (manual steps)
 //   provides         extras that become redundant (hidden from the extras list)
+//   docs             (UI options) docs URL linked from the generated welcome page
 
 import { readFileSync } from 'node:fs'
 
@@ -33,6 +34,7 @@ const TAILWIND_CSS = `@import "tailwindcss";
 export const ui = {
 	'nuxt-ui': {
 		label: 'Nuxt UI',
+		docs: 'https://ui.nuxt.com/docs',
 		hint: 'official component library (Reka UI + Tailwind). Includes Icon, Fonts and color mode',
 		modules: ['@nuxt/ui'],
 		deps: ['@nuxt/ui', 'tailwindcss'],
@@ -47,6 +49,7 @@ export const ui = {
 	},
 	'shadcn': {
 		label: 'shadcn-vue (shadcn-nuxt)',
+		docs: 'https://www.shadcn-vue.com/docs',
 		hint: 'copy-in components you own, Tailwind based',
 		modules: ['shadcn-nuxt'],
 		deps: ['shadcn-nuxt', 'tailwindcss', '@tailwindcss/vite'],
@@ -61,6 +64,7 @@ export const ui = {
 	},
 	'ui-sdk': {
 		label: 'UI SDK (beta)',
+		docs: 'https://ui-sdk.dev/docs/vue',
 		hint: 'unstyled, accessible components by Vercel Labs (@ui-sdk/vue)',
 		modules: ['@ui-sdk/vue'],
 		deps: ['@ui-sdk/vue', '@ui-sdk/core'],
@@ -71,6 +75,7 @@ export const ui = {
 	},
 	'tailwind': {
 		label: 'Tailwind CSS only',
+		docs: 'https://tailwindcss.com/docs',
 		hint: 'no component library',
 		deps: ['tailwindcss', '@tailwindcss/vite'],
 		tailwind: true,
