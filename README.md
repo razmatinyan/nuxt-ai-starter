@@ -94,6 +94,7 @@ create/         the create-nuxt-ai-starter npm package (downloads the template, 
 - `.github/workflows/release-create.yml` publishes `create/` to npm through trusted publishing (no token, no 2FA prompt). To release:
   1. Bump `version` in `create/package.json` and commit.
   2. `git tag create-v<version> && git push origin create-v<version>`
+- `node ai/demo/social-preview.mjs` renders `ai/demo/social-preview.png`, the repo's social preview (upload it in Settings → General → Social preview).
 - `ai/demo/demo.tape` records the GIF above. After a change to the wizard's questions, run the "Record README demo" workflow from the Actions tab; it commits the new GIF.
 - None of this ends up in projects. The wizard refuses to run in place inside this repository, so it can't delete its own tooling.
 
