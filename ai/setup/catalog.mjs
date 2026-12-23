@@ -606,13 +606,8 @@ export const agentDefaults = {
 
 export const commentPolicies = {
 	minimal: { label: 'Minimal', hint: 'only explain why, where it isn\'t obvious' },
-	none: { label: 'None', hint: 'self-explanatory code, no comments' },
+	none: { label: 'None', hint: 'no comments, also none in the generated files' },
 	jsdoc: { label: 'JSDoc + why', hint: 'JSDoc on exports, why-comments inside' },
-}
-
-export const verifyPolicies = {
-	'on-request': { label: 'Only when I ask or approve', hint: 'default' },
-	'after-feature': { label: 'After each finished feature', hint: 'never after small edits' },
 }
 
 export const agentTools = {
@@ -620,6 +615,29 @@ export const agentTools = {
 	codex: { label: 'Codex' },
 	cursor: { label: 'Cursor' },
 	copilot: { label: 'GitHub Copilot (VS Code)' },
+}
+
+// Off = agents ask first. The defaults match agentDefaults.
+export const agentBehaviour = {
+	'verify-after-feature': { label: 'Run typecheck and build after each finished feature', hint: 'never after small edits; off = ask first' },
+	'targeted-tests': { label: 'Run the tests for the code they changed, once' },
+}
+
+export const agentExtras = {
+	'co-author': { label: 'AI co-author line on commits and PRs' },
+	'decision-docs': { label: 'Record architecture decisions in docs/decisions/' },
+	'playwright-mcp': { label: 'Playwright MCP', hint: 'agents can open the app in a browser' },
+}
+
+// Database and toolkit in one pick. NuxtHub is PostgreSQL-only (see `orm`).
+export const databaseChoices = {
+	'none': { label: 'None' },
+	'postgresql:nuxthub': { label: 'PostgreSQL · NuxtHub', hint: 'recommended: Drizzle, migrations, embedded PGlite in dev' },
+	'postgresql:drizzle': { label: 'PostgreSQL · Drizzle' },
+	'postgresql:prisma': { label: 'PostgreSQL · Prisma' },
+	'sqlite:drizzle': { label: 'SQLite · Drizzle' },
+	'sqlite:prisma': { label: 'SQLite · Prisma' },
+	'supabase': { label: 'Supabase', hint: 'hosted PostgreSQL through the Supabase client' },
 }
 
 function merge(a, b) {

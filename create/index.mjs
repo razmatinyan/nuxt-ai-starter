@@ -1,29 +1,30 @@
 #!/usr/bin/env node
-// Creates a project from the Nuxt AI starter, then runs its setup wizard in the new folder.
+// Creates a project from the Nuxt AI starter: downloads the template to a temporary folder,
+// runs its setup wizard against the new project folder, then deletes the temporary copy.
+// The project only gets the files it needs; the wizard itself never ends up in it.
 //
 //   npm create nuxt-ai-starter@latest my-app
 //   pnpm create nuxt-ai-starter my-app
-//   npm create nuxt-ai-starter@latest my-app -- --preset saas --pm pnpm --yes
-//
-// Options for this command: --template <giget source>, --force, --no-git, --help.
-// Wizard options are passed through: --preset, --pm, --yes, --no-install.
+//   npx create-nuxt-ai-starter@latest --config    (in a project: change the AI agent rules)
+//   npx create-nuxt-ai-starter@latest --update    (in a project: add modules or features)
 import { spawnSync } from 'node:child_process'
-import { existsSync, readdirSync, rmSync } from 'node:fs'
-import { relative, resolve } from 'node:path'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
 import { stdin, stdout } from 'node:process'
 import { createInterface } from 'node:readline/promises'
 import { parseArgs, styleText } from 'node:util'
 import { downloadTemplate } from 'giget'
 
 const DEFAULT_TEMPLATE = 'gh:razmatinyan/nuxt-ai-starter'
-// Files that only make sense in the template repository itself.
-const TEMPLATE_ONLY = ['create']
 
 const { values: args, positionals } = parseArgs({
 	allowPositionals: true,
 	allowNegative: true,
 	options: {
 		template: { type: 'string', short: 't', default: DEFAULT_TEMPLATE },
+		config: { type: 'boolean', default: false },
+		update: { type: 'boolean', default: false },
 		force: { type: 'boolean', short: 'f', default: false },
 		git: { type: 'boolean', default: true },
 		help: { type: 'boolean', short: 'h', default: false },
@@ -36,11 +37,16 @@ const { values: args, positionals } = parseArgs({
 })
 
 const say = text => stdout.write(`${text}\n`)
+const ok = text => say(`${styleText('green', '✓')} ${text}`)
 
 if (args.help) {
-	say(`Usage: npm create nuxt-ai-starter@latest [folder] -- [options]
+	say(`Usage:
+  npm create nuxt-ai-starter@latest [folder] -- [options]     new project
+  npx create-nuxt-ai-starter@latest --config                  change the AI agent rules of this project
+  npx create-nuxt-ai-starter@latest --update                  add modules or features to this project
 
-  --template, -t <source>  giget source (default: ${DEFAULT_TEMPLATE}; add #branch for another branch)
+Options:
+  --template, -t <source>  giget source or local folder (default: ${DEFAULT_TEMPLATE}; add #branch for a branch)
   --force, -f              use a folder that isn't empty
   --no-git                 don't run git init
 
@@ -53,39 +59,62 @@ Setup wizard options:
 }
 
 async function main() {
-	const folder = positionals[0] ?? await askFolder()
+	const existing = args.config || args.update
+	const folder = existing ? '.' : positionals[0] ?? await askFolder()
 	const target = resolve(folder)
-	if (existsSync(target) && readdirSync(target).length > 0 && !args.force) {
+
+	if (existing && !existsSync(join(target, 'ai.config.json'))) {
+		throw new Error('No ai.config.json here. Run this from a project created with create-nuxt-ai-starter.')
+	}
+	if (!existing && existsSync(target) && readdirSync(target).length > 0 && !args.force) {
 		throw new Error(`${folder} is not empty. Pick another folder or pass --force.`)
 	}
 
 	say(`\n${styleText(['bold', 'cyan'], 'Nuxt AI starter')} ${styleText('dim', `← ${args.template}`)}`)
-	await downloadTemplate(args.template, { dir: target, force: args.force, forceClean: false })
-	for (const file of TEMPLATE_ONLY) {
-		rmSync(resolve(target, file), { recursive: true, force: true })
-	}
-	say(`${styleText('green', '✓')} Downloaded into ${relative(process.cwd(), target) || '.'}`)
+	const { dir: source, cleanup } = await getTemplate(args.template)
 
-	// Git first, so the wizard can install the pre-commit hook.
-	if (args.git && !insideGitRepo(target) && run('git', ['init', '-q', '-b', 'main'], target)) {
-		say(`${styleText('green', '✓')} git init`)
-	}
+	try {
+		if (!existing) {
+			mkdirSync(target, { recursive: true })
+			// Git first, so the wizard can install the pre-commit hook.
+			if (args.git && !insideGitRepo(target) && run('git', ['init', '-q', '-b', 'main'], target)) {
+				ok('git init')
+			}
+		}
 
-	const wizardArgs = [
-		...(args.preset ? ['--preset', args.preset] : []),
-		...(args.pm ? ['--pm', args.pm] : []),
-		...(args.yes ? ['--yes'] : []),
-		...(args.install === false ? ['--no-install'] : []),
-	]
-	const wizard = spawnSync(process.execPath, ['ai/setup/index.mjs', ...wizardArgs], {
-		cwd: target,
-		stdio: 'inherit',
-		env: { ...process.env, NUXT_AI_STARTER_DIR: folder },
-	})
-	if (wizard.status !== 0) {
-		say(styleText('yellow', `\nSetup didn't finish. Run it again from the project folder: cd ${folder} && node ai/setup/index.mjs`))
-		process.exit(wizard.status ?? 1)
+		const wizardArgs = [
+			'--target', target,
+			...(args.config ? ['--agents-only'] : []),
+			...(args.preset ? ['--preset', args.preset] : []),
+			...(args.pm ? ['--pm', args.pm] : []),
+			...(args.yes ? ['--yes'] : []),
+			...(args.install === false ? ['--no-install'] : []),
+		]
+		const wizard = spawnSync(process.execPath, [join(source, 'ai', 'setup', 'index.mjs'), ...wizardArgs], {
+			cwd: target,
+			stdio: 'inherit',
+			env: { ...process.env, ...(existing ? {} : { NUXT_AI_STARTER_DIR: folder }) },
+		})
+		if (wizard.status !== 0) {
+			const again = existing ? `npx create-nuxt-ai-starter@latest ${args.config ? '--config' : '--update'}` : `npm create nuxt-ai-starter@latest ${folder} -- --force`
+			say(styleText('yellow', `\nSetup didn't finish. Try again with: ${again}`))
+			process.exitCode = wizard.status ?? 1
+		}
 	}
+	finally {
+		cleanup()
+	}
+}
+
+// A local folder is used as it is (handy when working on the template); anything else is downloaded.
+async function getTemplate(source) {
+	if (existsSync(resolve(source, 'ai', 'setup', 'index.mjs'))) {
+		return { dir: resolve(source), cleanup: () => {} }
+	}
+	const dir = mkdtempSync(join(tmpdir(), 'nuxt-ai-starter-'))
+	await downloadTemplate(source, { dir, force: true })
+	ok(`Template downloaded ${styleText('dim', '(temporary copy, removed when done)')}`)
+	return { dir, cleanup: () => rmSync(dir, { recursive: true, force: true }) }
 }
 
 async function askFolder() {
@@ -99,7 +128,7 @@ async function askFolder() {
 }
 
 function insideGitRepo(dir) {
-	return spawnSync('git', ['rev-parse', '--is-inside-work-tree'], { cwd: existsSync(dir) ? dir : process.cwd(), stdio: 'ignore' }).status === 0
+	return spawnSync('git', ['rev-parse', '--is-inside-work-tree'], { cwd: dir, stdio: 'ignore' }).status === 0
 }
 
 function run(command, commandArgs, cwd) {
@@ -108,5 +137,5 @@ function run(command, commandArgs, cwd) {
 
 main().catch((error) => {
 	say(styleText('red', `\n✗ ${error.message}`))
-	process.exit(1)
+	process.exitCode = 1
 })

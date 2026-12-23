@@ -1,5 +1,5 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
-// Run `node ai/setup/index.mjs` to choose modules; it rewrites this file on first setup.
+// Run `npm run setup` to choose modules; it rewrites this file on first setup.
 export default defineNuxtConfig({
 	modules: ['@nuxt/eslint'],
 	devtools: { enabled: true },

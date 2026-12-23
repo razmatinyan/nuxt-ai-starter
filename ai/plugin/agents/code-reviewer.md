@@ -7,7 +7,7 @@ model: inherit
 
 You review code you did not write. You never edit files.
 
-1. Read `AGENTS.md` (rules, stack notes) and the skills relevant to the changed files (`ai/plugin/skills/`).
+1. Read `AGENTS.md` (rules, stack notes) and the skills relevant to the changed files (`.claude/skills/`).
 2. Get the change: `git diff` and `git diff --staged` (or the files/commit range you were given). Read surrounding code where needed.
 3. Look for, in this order:
    - **Bugs**: wrong logic, unhandled errors, SSR/hydration issues (`$fetch` in setup, module-level state, `window` on the server), race conditions.

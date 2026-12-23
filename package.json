@@ -11,12 +11,11 @@
 		"generate": "nuxt generate",
 		"preview": "nuxt preview",
 		"postinstall": "nuxt prepare",
-		"prepare": "node ai/setup/git-hooks.mjs",
+		"prepare": "simple-git-hooks",
 		"lint": "eslint .",
 		"lint:fix": "eslint . --fix",
 		"typecheck": "nuxt typecheck",
-		"ai:setup": "node ai/setup/index.mjs",
-		"ai:config": "node ai/setup/index.mjs --agents-only"
+		"setup": "node ai/setup/index.mjs"
 	},
 	"dependencies": {
 		"nuxt": "^4.7.1",

@@ -12,35 +12,33 @@ npm create nuxt-ai-starter@latest my-app
 pnpm create nuxt-ai-starter my-app
 ```
 
-This downloads the template into `my-app`, runs `git init` and starts the setup wizard, which installs everything you pick. Skip the questions with wizard options: `npm create nuxt-ai-starter@latest my-app -- --preset saas --pm pnpm --yes`.
+This starts the setup wizard and writes only your project's files into `my-app` (the wizard itself runs from a temporary copy and isn't left behind). It runs `git init` and installs everything you pick. Skip the questions with wizard options: `npm create nuxt-ai-starter@latest my-app -- --preset saas --pm pnpm --yes`.
+
+The wizard has three steps. Use ↑↓ to move, space to toggle, enter to confirm:
+
+1. **Project**: package manager, starting point (SaaS app · Content site · Minimal · Custom), UI, authentication, database
+2. **Features**: one grouped list, pre-selected from the starting point
+   - Essentials: testing, Zod, Image, Icon, Fonts, color mode, VueUse, Hints
+   - SEO & content: Nuxt SEO, Content, i18n
+   - Security & quality: Nuxt Security, A11y, Sentry
+   - Scripts & analytics, AI features (AI SDK, nuxt-ai-ready), Animation & scroll (GSAP, Lenis), State (Pinia)
+   - Infrastructure: Redis, docker compose, production Dockerfile
+3. **AI agents**: AI tools the team uses, what agents may do without asking, co-author line, decision notes, Playwright MCP, and comment style ("None" also keeps comments out of the generated files)
+
+Later, in the project: `npm run ai:config` changes the agent rules, `npm run ai:update` adds features. Both run the latest create package from npm.
 
 ### Other ways to get the files
 
-Each gives you a fresh copy without this repo's git history. Then run the wizard yourself with `node ai/setup/index.mjs`, or just start the app (`npm run dev` / `pnpm dev`): the first run starts the wizard when setup hasn't run yet.
+Each gives you a fresh copy without this repo's git history. Then run `npm run setup`, or just start the app (`npm run dev` / `pnpm dev`): the first run starts the wizard. After setup, the wizard removes its own files (`ai/`, `create/` and the template's workflows) from the copy.
 
 - **GitHub:** "Use this template" on the repo page creates your own repo from it; clone that.
 - **Nuxt's creator:** `npm create nuxt@latest my-app -- -t gh:razmatinyan/nuxt-ai-starter --no-install`
 - **giget:** `npx giget@latest gh:razmatinyan/nuxt-ai-starter my-app`, the UnJS download tool that `create nuxt` and this starter's create command use under the hood.
 
-The wizard asks:
-
-1. **Package manager**: pnpm or npm
-2. **Preset**: Minimal · SaaS app · Content site · Custom
-3. **Modules** (if you customise):
-   - UI: Nuxt UI · shadcn-vue · UI SDK (beta) · Tailwind only · none
-   - Auth: nuxt-auth-utils · Better Auth · Supabase · none
-   - Database: PostgreSQL · SQLite · Supabase · none, then NuxtHub (Drizzle) · Drizzle · Prisma
-   - Redis (KV + cache)
-   - Extras: testing, Zod, Image, Icon, Fonts, color mode, VueUse, Hints, SEO, Content, i18n, Security, A11y, Sentry, Scripts, AI SDK, nuxt-ai-ready, GSAP, Lenis, Pinia
-   - Docker: compose for local Postgres/Redis, production Dockerfile
-4. **AI agent rules**: which tools, comment style, when to run typecheck/build, targeted tests, AI co-author line, decision notes, Playwright MCP
-
-Non-interactive: `node ai/setup/index.mjs --yes --preset saas --pm pnpm` (presets: `minimal`, `saas`, `content`, `custom`).
-
 ## What you get
 
 - **`AGENTS.md`**: one instruction file for every agent, generated from your answers. `CLAUDE.md` imports it.
-- **Skills** (`ai/plugin/skills/`): feature workflow, data fetching, server API (`nuxt/server`), components, testing, database, auth, Nuxt UI, AI SDK, GSAP/Lenis motion, upgrades, plus `/verify`, `/commit` and `/model-eval`. Copied for Claude Code (`.claude/skills/`) and Codex (`.agents/skills/`).
+- **Skills**: feature workflow, data fetching, server API (`nuxt/server`), components, testing, database, auth, Nuxt UI, AI SDK, GSAP/Lenis motion, upgrades, plus `/verify`, `/commit` and `/model-eval`. Copied for Claude Code (`.claude/skills/`) and Codex (`.agents/skills/`).
 - **Subagents** for Claude Code: `nuxt-docs-researcher`, `code-reviewer`.
 - **Nuxt MCP server** (`https://nuxt.com/mcp`) configured for Claude Code, Codex, Cursor and Copilot.
 - **One formatter**: ESLint stylistic (tabs shown 3 wide, single quotes, no semicolons). Runs on save in the editor, after every agent edit (hooks), before every commit and in CI. See [docs/ai-workflow.md](docs/ai-workflow.md#formatting-the-same-bytes-whoever-saves).
@@ -63,23 +61,27 @@ Non-interactive: `node ai/setup/index.mjs --yes --preset saas --pm pnpm` (preset
 
 Install the Claude Code plugin from this repo instead of using the template: see [ai/plugin/README.md](ai/plugin/README.md).
 
-## Layout
+## A created project
 
 ```
 AGENTS.md, CLAUDE.md        agent instructions (generated)
-ai.config.json              your setup answers
-ai/setup/                   the wizard (zero dependencies)
-ai/plugin/                  Claude Code plugin: skills, subagents, format hook (source of truth)
-.claude/ .agents/ .codex/   generated per-tool config
+ai.config.json              your setup answers (used by ai:config / ai:update)
+.claude/ .agents/ .codex/   per-tool config, skills, subagents, format hook
 app/ server/ shared/        the Nuxt app
 docs/                       architecture, decisions, AI workflow, evals
 ```
 
 ## Working on the starter itself
 
-- `create/` is the `create-nuxt-ai-starter` npm package (download + wizard).
-- `.github/workflows/starter.yml` runs the wizard with several module combinations and tests the create command on every push.
+```
+ai/setup/       the wizard (zero dependencies); catalog.mjs lists every option
+ai/plugin/      Claude Code plugin: skills, subagents, format hook (source for every project)
+create/         the create-nuxt-ai-starter npm package (downloads the template, runs the wizard)
+```
+
+- Try a change without publishing: `node ai/setup/index.mjs --target ../test-app`, or `node create/index.mjs ../test-app --template .` (after `npm install --prefix create`).
+- `.github/workflows/starter.yml` runs the wizard with several module combinations, in place and through the create command, on every push.
 - `.github/workflows/release-create.yml` publishes `create/` to npm through trusted publishing (no token, no 2FA prompt). To release:
   1. Bump `version` in `create/package.json` and commit.
   2. `git tag create-v<version> && git push origin create-v<version>`
-- These are template-only: the wizard deletes them from projects it sets up. So don't run the wizard in this repository itself; test it in a copy.
+- None of this ends up in projects. The wizard refuses to run in place inside this repository, so it can't delete its own tooling.

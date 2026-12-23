@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 
 const root = process.cwd()
-const hook = resolve(root, 'ai/plugin/scripts/format-file.mjs')
+const hook = resolve(root, '.agents/hooks/format-file.mjs')
 
 const cases = [
 	{

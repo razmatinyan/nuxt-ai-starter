@@ -10,19 +10,24 @@ npm create nuxt-ai-starter@latest my-app
 pnpm create nuxt-ai-starter my-app
 ```
 
-It downloads the [Nuxt AI starter](https://github.com/razmatinyan/nuxt-ai-starter) template into `my-app`, runs `git init` and starts the setup wizard. The wizard installs the modules you pick and writes the agent rules, skills, MCP config and formatting, so people and AI agents produce the same code.
+It runs the setup wizard of the [Nuxt AI starter](https://github.com/razmatinyan/nuxt-ai-starter) and writes only your project's files into `my-app`. The wizard installs the modules you pick and writes the agent rules, skills, MCP config and formatting, so people and AI agents produce the same code. It runs `git init` too.
 
 ## What the wizard asks
 
-1. **Package manager**: pnpm or npm
-2. **Preset**: Minimal · SaaS app · Content site · Custom
-3. **Modules**:
-   - UI: Nuxt UI, shadcn-vue, UI SDK, Tailwind only or none
-   - Auth: nuxt-auth-utils, Better Auth or Supabase
-   - Database: PostgreSQL, SQLite or Supabase, with NuxtHub, Drizzle or Prisma; Redis
-   - Extras: testing, Zod, Image, Icon, Fonts, VueUse, SEO, Content, i18n, Security, A11y, Sentry, Scripts, AI SDK, GSAP, Lenis, Pinia and more
-   - Docker: compose for local PostgreSQL/Redis, production Dockerfile
-4. **AI agent rules**: which tools the team uses, comment style, when agents may run typecheck and build, AI co-author line on commits
+Three steps. Use ↑↓ to move, space to toggle, enter to confirm.
+
+1. **Project**: package manager, starting point (SaaS app · Content site · Minimal · Custom), UI (Nuxt UI, shadcn-vue, UI SDK, Tailwind or none), authentication (nuxt-auth-utils, Better Auth, Supabase), database (PostgreSQL or SQLite with NuxtHub, Drizzle or Prisma, or Supabase)
+2. **Features**: one grouped list, pre-selected from the starting point: testing, Zod, Image, Icon, Fonts, VueUse, SEO, Content, i18n, Security, A11y, Sentry, Scripts, AI SDK, GSAP, Lenis, Pinia, Redis, docker compose, Dockerfile
+3. **AI agents**: AI tools the team uses, what agents may do without asking (typecheck and build, tests), AI co-author line, decision notes, Playwright MCP, comment style
+
+## In an existing project
+
+```bash
+npx create-nuxt-ai-starter@latest --config   # change the AI agent rules
+npx create-nuxt-ai-starter@latest --update   # add modules or features
+```
+
+Projects get `ai:config` and `ai:update` scripts that run these.
 
 ## What you get
 
@@ -50,8 +55,7 @@ npm create nuxt-ai-starter@latest my-app -- --preset saas --pm pnpm --yes
 | `--template`, `-t <source>` | another template source, e.g. `gh:razmatinyan/nuxt-ai-starter#my-branch` |
 | `--force`, `-f` | use a folder that isn't empty |
 | `--no-git` | skip `git init` |
-
-Change the agent rules later from the project folder with `npm run ai:config` or `pnpm ai:config`.
+| `--config` / `--update` | run in an existing project (see above) |
 
 ## Requirements
 

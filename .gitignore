@@ -28,9 +28,3 @@ CLAUDE.local.md
 AGENTS.override.md
 .claude/settings.local.json
 
-# Nuxt docs dumps (agents use the Nuxt MCP server and https://nuxt.com/llms.txt instead)
-/llms.txt
-/llms-full.txt
-
-# create package lockfile (not published)
-create/package-lock.json

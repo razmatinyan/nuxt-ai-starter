@@ -1,10 +1,13 @@
 // Writes the AI agent side: AGENTS.md, CLAUDE.md, tool settings, MCP configs, skills and subagents.
 // Safe to re-run at any time (`ai:config`): everything here is generated from ai.config.json.
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
-import { path, pm, write, writeJson } from './utils.mjs'
+import { dirname, resolve } from 'node:path'
+import { path, pm, sourcePath, write, writeJson } from './utils.mjs'
 import { stackSummary } from './resolve.mjs'
 
+// Skills, subagents and the format hook come from the template's Claude Code plugin folder.
 const PLUGIN = 'ai/plugin'
+const FORMAT_HOOK = '.agents/hooks/format-file.mjs'
 const NUXT_MCP = 'https://nuxt.com/mcp'
 
 // Skills every project gets; module-specific ones come from the catalog.
@@ -19,6 +22,13 @@ export function generateAgents(config, stack) {
 
 	written.push(write('AGENTS.md', agentsMd(config, stack)) && 'AGENTS.md')
 
+	if (tools.has('claude') || tools.has('codex')) {
+		written.push(writeFormatHook() && FORMAT_HOOK)
+	}
+	else {
+		removePaths([FORMAT_HOOK])
+	}
+
 	if (tools.has('claude')) {
 		written.push(write('CLAUDE.md', claudeMd(config)) && 'CLAUDE.md')
 		written.push(writeJson('.claude/settings.json', claudeSettings(config)) && '.claude/settings.json')
@@ -28,7 +38,8 @@ export function generateAgents(config, stack) {
 		written.push('.claude/skills/', '.claude/agents/')
 	}
 	else {
-		removePaths(['CLAUDE.md', '.claude/settings.json', '.mcp.json', '.claude/skills', '.claude/agents'])
+		removePaths(['CLAUDE.md', '.claude/settings.json', '.mcp.json'])
+		removeOurSkills('.claude/skills')
 	}
 
 	if (tools.has('codex')) {
@@ -38,7 +49,8 @@ export function generateAgents(config, stack) {
 		written.push('.agents/skills/')
 	}
 	else {
-		removePaths(['.codex', '.agents/skills'])
+		removePaths(['.codex'])
+		removeOurSkills('.agents/skills')
 	}
 
 	if (tools.has('cursor')) {
@@ -134,7 +146,7 @@ ${commands.map(([task, command, when]) => `| ${task} | ${command.split(' / ').ma
 - \`shared/\`: types and utils used by both app and server
 - \`public/\`: static files served as is
 ${stack.scripts.test ? '- `test/`: `unit/`, `nuxt/` (Nuxt runtime), `e2e/`\n' : ''}- \`docs/\`: architecture notes and decisions (\`docs/decisions/\`); read \`docs/architecture.md\` before large changes
-- \`ai/\`: AI tooling (setup wizard, skills, hooks). Change it only when asked
+- \`.claude/\`, \`.agents/\`, \`.codex/\`: AI agent config, skills and the format hook. Change them only when asked
 
 ## Code style
 
@@ -163,7 +175,7 @@ ${stack.notes.length ? stack.notes.map(note => `- ${note}`).join('\n') : '- No e
 
 ## Skills
 
-Reusable workflows live in \`ai/plugin/skills/\` (copied to \`.claude/skills/\` and \`.agents/skills/\`). Use them when their description matches the task, e.g. \`nuxt-feature\` for a new feature, \`nuxt-data-fetching\` before writing \`useFetch\`/\`useAsyncData\`.
+Reusable workflows live in \`.claude/skills/\` (Claude Code) and \`.agents/skills/\` (Codex). Use them when their description matches the task, e.g. \`nuxt-feature\` for a new feature, \`nuxt-data-fetching\` before writing \`useFetch\`/\`useAsyncData\`.
 `
 }
 
@@ -175,7 +187,7 @@ function claudeMd(config) {
 
 ## Claude Code
 
-- Skills in \`.claude/skills/\` and subagents in \`.claude/agents/\` come from \`ai/plugin/\` (regenerate with \`${p.run('ai:config')}\`).
+- Skills in \`.claude/skills/\` and subagents in \`.claude/agents/\` come from the starter; \`${p.run('ai:config')}\` refreshes them and keeps skills you added.
 - Use the \`nuxt-docs-researcher\` subagent for docs lookups so the main context stays focused.
 - For a second opinion, use the \`code-reviewer\` subagent (fresh context, at most two review rounds). Weigh its findings yourself.
 - A PostToolUse hook formats every file you edit with ESLint. Don't run the linter just to format.
@@ -214,7 +226,7 @@ function claudeSettings(config) {
 			PostToolUse: [
 				{
 					matcher: 'Edit|Write|MultiEdit',
-					hooks: [{ type: 'command', command: `node "$CLAUDE_PROJECT_DIR/${PLUGIN}/scripts/format-file.mjs"`, timeout: 60 }],
+					hooks: [{ type: 'command', command: `node "$CLAUDE_PROJECT_DIR/${FORMAT_HOOK}"`, timeout: 60 }],
 				},
 			],
 		},
@@ -254,7 +266,7 @@ function codexHooks() {
 					hooks: [
 						{
 							type: 'command',
-							command: `node "$(git rev-parse --show-toplevel)/${PLUGIN}/scripts/format-file.mjs"`,
+							command: `node "$(git rev-parse --show-toplevel)/${FORMAT_HOOK}"`,
 							timeout: 60,
 							statusMessage: 'Formatting edited files',
 						},
@@ -280,11 +292,15 @@ function mcpServers(config, client) {
 
 /* ------------------------------------------------------------------ skills & agents */
 
+// Replaces only the starter's own skills; skills the team added to the folder are left alone.
 function syncSkills(targetDir, skills, { target }) {
-	const source = path(PLUGIN, 'skills')
-	rmSync(path(targetDir), { recursive: true, force: true })
+	const source = sourcePath(PLUGIN, 'skills')
+	for (const name of readdirSync(source)) {
+		rmSync(path(targetDir, name), { recursive: true, force: true })
+	}
+	rmSync(path(targetDir, 'README.md'), { force: true })
 	for (const name of skills) {
-		const from = path(source, name)
+		const from = resolve(source, name)
 		if (!existsSync(from)) {
 			continue
 		}
@@ -294,7 +310,6 @@ function syncSkills(targetDir, skills, { target }) {
 			adaptForCodex(to, name)
 		}
 	}
-	writeFileSync(path(targetDir, 'README.md'), `# Generated skills\n\nCopied from \`${PLUGIN}/skills/\` by \`ai:config\`. Edit the source there, then re-run \`ai:config\`.\n`)
 }
 
 // Codex requires only name/description; drop Claude-only frontmatter and express "manual only" its own way.
@@ -313,16 +328,34 @@ function adaptForCodex(dir, name) {
 }
 
 function syncAgents(targetDir) {
-	const source = path(PLUGIN, 'agents')
-	rmSync(path(targetDir), { recursive: true, force: true })
+	const source = sourcePath(PLUGIN, 'agents')
 	mkdirSync(path(targetDir), { recursive: true })
 	for (const file of readdirSync(source)) {
-		cpSync(path(source, file), path(targetDir, file))
+		cpSync(resolve(source, file), path(targetDir, file))
 	}
+}
+
+// The format hook runs the project's ESLint after Claude Code / Codex edit a file.
+function writeFormatHook() {
+	return write(FORMAT_HOOK, readFileSync(sourcePath(PLUGIN, 'scripts', 'format-file.mjs'), 'utf8'))
 }
 
 function removePaths(paths) {
 	for (const target of paths) {
 		rmSync(path(target), { recursive: true, force: true })
+		// Don't leave an empty tool folder behind (e.g. .cursor/ after deselecting Cursor).
+		const parent = dirname(path(target))
+		if (parent !== path('.') && existsSync(parent) && readdirSync(parent).length === 0) {
+			rmSync(parent, { recursive: true, force: true })
+		}
+	}
+}
+
+function removeOurSkills(targetDir) {
+	if (!existsSync(path(targetDir))) {
+		return
+	}
+	for (const name of readdirSync(sourcePath(PLUGIN, 'skills'))) {
+		rmSync(path(targetDir, name), { recursive: true, force: true })
 	}
 }

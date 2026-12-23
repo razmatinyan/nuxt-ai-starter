@@ -79,35 +79,78 @@ jobs:
       - name: Write the module choices
         if: matrix.config
         shell: bash
-        run: echo '${{ matrix.config }}' > ai.config.json
+        run: mkdir -p "$RUNNER_TEMP/app" && echo '${{ matrix.config }}' > "$RUNNER_TEMP/app/ai.config.json"
 
-      - name: Run the setup wizard
+      - name: Run the setup wizard into a new folder
         shell: bash
-        run: node ai/setup/index.mjs --yes --pm ${{ matrix.pm }} ${{ matrix.preset && format('--preset {0}', matrix.preset) || '' }}
+        run: node ai/setup/index.mjs --target "$RUNNER_TEMP/app" --yes --pm ${{ matrix.pm }} ${{ matrix.preset && format('--preset {0}', matrix.preset) || '' }}
+
+      - name: Only project files were written
+        shell: bash
+        working-directory: ${{ runner.temp }}/app
+        run: |
+          for path in ai create .claude-plugin .github/workflows/starter.yml .github/workflows/release-create.yml; do
+            if [ -e "$path" ]; then echo "::error::$path should not be in the project"; exit 1; fi
+          done
 
       - name: Lint
         shell: bash
+        working-directory: ${{ runner.temp }}/app
         run: $RUN lint
 
       - name: Typecheck
         shell: bash
+        working-directory: ${{ runner.temp }}/app
         run: $RUN typecheck
 
       - name: Tests
         shell: bash
+        working-directory: ${{ runner.temp }}/app
         run: ${{ matrix.pm == 'pnpm' && 'pnpm run --if-present test' || 'npm run test --if-present' }}
 
       - name: Build
         shell: bash
+        working-directory: ${{ runner.temp }}/app
         run: $RUN build
 
       - name: Agent format hook
         shell: bash
-        run: node ai/setup/test/format-hook.mjs
+        working-directory: ${{ runner.temp }}/app
+        run: node "$GITHUB_WORKSPACE/ai/setup/test/format-hook.mjs"
 
       - name: Docker image builds
         if: matrix.docker
+        working-directory: ${{ runner.temp }}/app
         run: docker build -t starter-smoke .
+
+  in-place:
+    name: Set up a downloaded copy in place (giget / "Use this template") · npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SKIP_INSTALL_SIMPLE_GIT_HOOKS: 1
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+
+      - name: Copy the template without git history
+        run: rsync -a --exclude .git ./ "$RUNNER_TEMP/copy/"
+
+      - name: Run the wizard in place
+        working-directory: ${{ runner.temp }}/copy
+        run: node ai/setup/index.mjs --yes --preset minimal --pm npm
+
+      - name: The wizard removed the template tooling
+        working-directory: ${{ runner.temp }}/copy
+        run: |
+          for path in ai create .claude-plugin .github/workflows/starter.yml .github/workflows/release-create.yml; do
+            if [ -e "$path" ]; then echo "::error::$path should have been removed"; exit 1; fi
+          done
+          npm run lint
+          npm run build
 
   create:
     name: npm create nuxt-ai-starter · ${{ matrix.pm }}
@@ -143,7 +186,9 @@ jobs:
       - name: Check the created project
         working-directory: ${{ runner.temp }}/created-app
         run: |
-          test ! -e create && test ! -e .github/workflows/starter.yml && test ! -e .github/workflows/release-create.yml
+          for path in ai create .claude-plugin .github/workflows/starter.yml .github/workflows/release-create.yml; do
+            if [ -e "$path" ]; then echo "::error::$path should not be in the project"; exit 1; fi
+          done
           node -e "process.exit(require('./ai.config.json').setupDone ? 0 : 1)"
           ${{ matrix.pm == 'pnpm' && 'pnpm' || 'npm run' }} lint
           ${{ matrix.pm == 'pnpm' && 'pnpm' || 'npm run' }} build

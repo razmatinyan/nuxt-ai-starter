@@ -1,6 +1,7 @@
 // Writes the Nuxt app side: nuxt.config.ts, package.json fields, module files, env, Docker, CI, editor settings.
 import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { path, pm, readJson, toJs, write, writeJson } from './utils.mjs'
+import { stackSummary } from './resolve.mjs'
 
 const STYLE = { indent: 'tab', quotes: 'single', semi: false }
 
@@ -21,11 +22,10 @@ export function generateApp(config, stack, { force = false } = {}) {
 		}
 		else if (typeof content === 'function' && readFileSync(path(file), 'utf8').trim() !== body.trim()) {
 			// Variant files depend on other choices (e.g. Lenis + GSAP); an existing one may need the new wiring.
-			written.push(`${file} (kept yours; it differs from the template for your current choices, see ai/setup/templates/)`)
+			written.push(`${file} (kept yours; it differs from what the current choices would generate)`)
 		}
 	}
-	// The template repo's own workflows and create package don't belong in projects created from it.
-	for (const file of ['.github/workflows/starter.yml', '.github/workflows/release-create.yml', 'create', ...stack.removes]) {
+	for (const file of stack.removes) {
 		if (existsSync(path(file))) {
 			rmSync(path(file), { recursive: true, force: true })
 			written.push(`${file} (removed)`)
@@ -35,6 +35,7 @@ export function generateApp(config, stack, { force = false } = {}) {
 		track('public/robots.txt', write('public/robots.txt', 'User-Agent: *\nDisallow:\n', { once: true }))
 	}
 
+	track('README.md', write('README.md', projectReadme(config), { once: keepEdited }))
 	track('eslint.config.mjs', write('eslint.config.mjs', eslintConfig(stack), { once: keepEdited }))
 	track('.gitignore', appendGitignore(stack.gitignore))
 
@@ -148,18 +149,47 @@ function updatePackageJson(config, stack) {
 		'generate': 'nuxt generate',
 		'preview': 'nuxt preview',
 		'postinstall': 'nuxt prepare',
-		'prepare': 'node ai/setup/git-hooks.mjs',
+		'prepare': 'simple-git-hooks',
 		'lint': 'eslint .',
 		'lint:fix': 'eslint . --fix',
 		'typecheck': 'nuxt typecheck',
 		...stack.scripts,
 		...(config.docker.services ? { 'services:up': 'docker compose up -d', 'services:down': 'docker compose down' } : {}),
-		'ai:setup': 'node ai/setup/index.mjs',
-		'ai:config': 'node ai/setup/index.mjs --agents-only',
+		// The wizard isn't kept in the project; these run the latest create-nuxt-ai-starter from npm.
+		'ai:config': `${pm(config.packageManager).create} --config`,
+		'ai:update': `${pm(config.packageManager).create} --update`,
 	}
 	pkg['simple-git-hooks'] = { 'pre-commit': 'node node_modules/lint-staged/bin/lint-staged.js' }
 	pkg['lint-staged'] = { '*.{js,mjs,cjs,ts,mts,cts,vue,css,scss,html}': 'eslint --fix' }
 	return writeJson('package.json', pkg)
+}
+
+function projectReadme(config) {
+	const p = pm(config.packageManager)
+	const rows = [
+		['Start the app', p.run('dev')],
+		...(config.docker.services ? [['Local PostgreSQL/Redis', p.run('services:up')]] : []),
+		['Lint / fix formatting', `${p.run('lint')} / ${p.run('lint:fix')}`],
+		['Typecheck', p.run('typecheck')],
+		['Build', p.run('build')],
+		['Change AI agent rules', p.run('ai:config')],
+		['Add modules or features', p.run('ai:update')],
+	]
+	const table = rows.map(([task, command]) => `| ${task} | ${command.split(' / ').map(part => `\`${part}\``).join(' / ')} |`)
+	return [
+		`# ${config.project.name}`,
+		'',
+		'Nuxt 4 app set up with [create-nuxt-ai-starter](https://github.com/razmatinyan/nuxt-ai-starter) for AI-assisted development.',
+		'',
+		...stackSummary(config).map(line => `- ${line}`),
+		'',
+		'| Task | Command |',
+		'| --- | --- |',
+		...table,
+		'',
+		'AI agents follow [AGENTS.md](AGENTS.md). The team guide is [docs/ai-workflow.md](docs/ai-workflow.md).',
+		'',
+	].join('\n')
 }
 
 function appVue(stack) {

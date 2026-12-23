@@ -1,27 +1,32 @@
 #!/usr/bin/env node
-// Setup wizard for the Nuxt AI starter.
+// Setup wizard for the Nuxt AI starter. Usually started by `npm create nuxt-ai-starter`.
 //
-//   node ai/setup/index.mjs                 full setup (asks everything, installs packages)
-//   node ai/setup/index.mjs --agents-only   only regenerate AI agent files from ai.config.json (no installs)
-//   node ai/setup/index.mjs --yes           accept defaults / the saved config without asking
-//   node ai/setup/index.mjs --preset saas   start from a preset (minimal | saas | content | custom)
-//   node ai/setup/index.mjs --pm npm        package manager (pnpm | npm) without asking
-//   node ai/setup/index.mjs --no-install    write files but don't install packages
-//   node ai/setup/index.mjs --force         rewrite nuxt.config.ts and app.vue even if they exist
+//   node ai/setup/index.mjs                   set up this folder (a downloaded copy of the template)
+//   node ai/setup/index.mjs --target ../app   set up another folder from this template
+//   --agents-only    only regenerate the AI agent files from ai.config.json (no installs)
+//   --yes            accept defaults / the saved config without asking
+//   --preset <name>  minimal | saas | content | custom
+//   --pm <name>      pnpm | npm
+//   --no-install     write files but don't install packages
+//   --force          rewrite nuxt.config.ts and app.vue even if they exist
 import { execSync, spawnSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { basename } from 'node:path'
 import { parseArgs } from 'node:util'
 import {
-	agentDefaults, agentTools, auth, commentPolicies, database, extraGroups, extras, orm, presets, ui, verifyPolicies,
+	agentBehaviour, agentDefaults, agentExtras, agentTools, auth, commentPolicies, databaseChoices, extraGroups, extras, presets, ui,
 } from './catalog.mjs'
-import { closePrompts, color, confirm, heading, multiselect, select, text } from './prompts.mjs'
+import { closePrompts, color, heading, multiselect, select, step, text } from './prompts.mjs'
 import { resolveStack, stackSummary } from './resolve.mjs'
 import { generateApp, writeFinalConfig } from './generate-app.mjs'
 import { generateAgents } from './generate-agents.mjs'
-import { ROOT, pm, readJson, writeJson } from './utils.mjs'
+import {
+	copySkeleton, getTarget, isInPlace, path, pm, readJson, removeTemplateOnly, setStripComments, setTarget, writeJson,
+} from './utils.mjs'
 
 const { values: args } = parseArgs({
 	options: {
+		'target': { type: 'string' },
 		'agents-only': { type: 'boolean', default: false },
 		'yes': { type: 'boolean', short: 'y', default: false },
 		'preset': { type: 'string' },
@@ -31,32 +36,35 @@ const { values: args } = parseArgs({
 	},
 	allowNegative: true,
 })
-const shouldInstall = args.install
 
-const CONFIG_VERSION = 1
+const CONFIG_VERSION = 2
 
 async function main() {
+	if (args.target) {
+		setTarget(args.target)
+	}
+	guardTemplateRepo()
 	const saved = readJson('ai.config.json', null)
 	process.stdout.write(`\n${color.title('Nuxt AI starter')} ${color.dim(args['agents-only'] ? '— agent configuration' : '— setup')}\n`)
 
 	let config
 	if (args['agents-only']) {
 		if (!saved) {
-			throw new Error('ai.config.json not found. Run the full setup first: node ai/setup/index.mjs')
+			throw new Error('ai.config.json not found in this folder. Set the project up first.')
 		}
-		config = args.yes ? saved : { ...saved, agent: await askAgent(saved.agent) }
+		config = args.yes ? { ...saved, agent: { ...agentDefaults, ...saved.agent } } : { ...saved, agent: await askAgents(saved.agent, 1, 1) }
 	}
 	else {
-		if (saved?.setupDone && !args.force && !args.yes) {
-			process.stdout.write(color.warn('\nSetup already ran. Re-running installs the new choices but keeps nuxt.config.ts and app files you may have edited (use --force to rewrite them).\n'))
-			if (!(await confirm('Continue?', false))) {
-				return
-			}
-		}
 		config = args.yes ? defaultsFrom(saved) : await askAll(saved)
 	}
+	setStripComments(config.agent.comments === 'none')
 
 	const stack = resolveStack(config)
+	const freshProject = !existsSync(path('package.json'))
+	if (!args['agents-only'] && freshProject) {
+		heading('Copying the app skeleton')
+		process.stdout.write(`  ${color.ok('✓')} ${copySkeleton().length} files\n`)
+	}
 	writeJson('ai.config.json', config)
 
 	if (!args['agents-only']) {
@@ -66,32 +74,44 @@ async function main() {
 	heading('Writing AI agent files')
 	list(generateAgents(config, stack))
 
-	if (!args['agents-only']) {
-		// nuxt.config.ts and package.json scripts are written after installing, so `nuxt prepare` and other
-		// postinstall steps never see modules or CLIs that aren't installed yet.
-		if (shouldInstall) {
-			install(config, stack)
-		}
-		heading('Writing nuxt.config.ts and scripts')
-		list(writeFinalConfig(config, stack, { force: args.force }))
-		if (shouldInstall) {
-			finish(config)
-			config.setupDone = true
-			writeJson('ai.config.json', config)
-		}
-		else {
-			const p = pm(config.packageManager)
-			const add = [stack.deps.length && `${p.add} ${stack.deps.join(' ')}`, stack.devDeps.length && `${p.addDev} ${stack.devDeps.join(' ')}`].filter(Boolean)
-			process.stdout.write(color.dim(`\nSkipped installing. Run: ${add.join(' && ') || p.install}\n`))
-		}
-	}
-
 	if (args['agents-only']) {
 		heading('Done')
 		process.stdout.write('  Agent files regenerated from ai.config.json. Commit them so the whole team gets the change.\n\n')
 		return
 	}
+
+	// nuxt.config.ts and package.json scripts are written after installing, so `nuxt prepare` and other
+	// postinstall steps never see modules or CLIs that aren't installed yet.
+	if (args.install) {
+		install(config, stack)
+	}
+	heading('Writing nuxt.config.ts and scripts')
+	list(writeFinalConfig(config, stack, { force: args.force }))
+	if (args.install) {
+		finish(config)
+		config.setupDone = true
+		writeJson('ai.config.json', config)
+	}
+	else {
+		const p = pm(config.packageManager)
+		const add = [stack.deps.length && `${p.add} ${stack.deps.join(' ')}`, stack.devDeps.length && `${p.addDev} ${stack.devDeps.join(' ')}`].filter(Boolean)
+		process.stdout.write(color.dim(`\nSkipped installing. Run: ${add.join(' && ') || p.install}\n`))
+	}
+	if (isInPlace()) {
+		list(removeTemplateOnly())
+	}
 	done(config, stack)
+}
+
+// Running in place inside the template repository would delete its own tooling (ai/, create/).
+function guardTemplateRepo() {
+	if (!isInPlace() || args['agents-only']) {
+		return
+	}
+	const origin = spawnSync('git', ['remote', 'get-url', 'origin'], { cwd: getTarget(), encoding: 'utf8' }).stdout ?? ''
+	if (origin.includes('razmatinyan/nuxt-ai-starter')) {
+		throw new Error('This is the template repository itself. Set up a copy instead, e.g. node ai/setup/index.mjs --target ../my-app')
+	}
 }
 
 function defaultsFrom(saved) {
@@ -104,7 +124,7 @@ function defaultsFrom(saved) {
 		version: CONFIG_VERSION,
 		packageManager,
 		packageManagerVersion: (!args.pm && saved?.packageManagerVersion) || versionOf(packageManager),
-		project: saved?.project ?? { name: basename(ROOT), siteUrl: 'http://localhost:3000' },
+		project: saved?.project ?? { name: slug(basename(getTarget())), siteUrl: 'http://localhost:3000' },
 		modules: saved?.modules ?? structuredClone(preset.modules),
 		docker: saved?.docker ?? { ...preset.docker },
 		agent: { ...agentDefaults, ...saved?.agent },
@@ -114,79 +134,104 @@ function defaultsFrom(saved) {
 
 async function askAll(saved) {
 	const base = defaultsFrom(saved)
-
-	const packageManager = args.pm ?? await select('Package manager', { pnpm: { label: 'pnpm', hint: 'recommended' }, npm: { label: 'npm' } }, base.packageManager)
-	const name = await text('Project name', base.project.name)
-
-	const presetKey = args.preset ?? await select('Start from a preset', presets, saved ? 'custom' : 'saas')
-	let modules = saved && presetKey === 'custom' ? structuredClone(saved.modules) : structuredClone(presets[presetKey].modules)
-	let docker = saved && presetKey === 'custom' ? { ...saved.docker } : { ...presets[presetKey].docker }
-
-	if (presetKey !== 'custom') {
-		heading(`Preset: ${presets[presetKey].label}`)
-		stackSummary({ modules }).forEach(line => process.stdout.write(`  ${line}\n`))
+	if (saved?.setupDone) {
+		process.stdout.write(color.warn('\nThis project is already set up. New choices are installed; files you may have edited are kept (use --force to rewrite nuxt.config.ts and app.vue).\n'))
 	}
-	if (presetKey === 'custom' || await confirm('Customize modules?', false)) {
-		modules = await askModules(modules)
-		docker = await askDocker(modules, docker)
+
+	// Step 1: the decisions that shape the project.
+	step(1, 3, 'Project', 'one pick each')
+	const packageManager = args.pm ?? await select('Package manager', { pnpm: { label: 'pnpm', hint: 'recommended' }, npm: { label: 'npm' } }, base.packageManager)
+	const presetKey = args.preset ?? await select('Starting point', presets, saved ? 'custom' : 'saas')
+	const start = presetKey === 'custom' && saved ? { modules: saved.modules, docker: saved.docker } : presets[presetKey]
+	const modules = structuredClone(start.modules)
+	modules.ui = await select('UI', ui, modules.ui)
+	modules.auth = await select('Authentication', auth, modules.auth)
+	const dbKey = await select('Database', databaseChoices, databaseKey(modules))
+	Object.assign(modules, databaseFromKey(dbKey, modules.orm))
+
+	// Step 2: everything optional, in one grouped list.
+	step(2, 3, 'Features', 'pre-selected from your starting point')
+	const provided = new Set(ui[modules.ui]?.provides ?? [])
+	const groups = Object.entries(extraGroups).map(([group, title]) => ({
+		title,
+		options: Object.fromEntries(Object.entries(extras).filter(([key, option]) => option.group === group && !provided.has(key))),
+	}))
+	groups.push({
+		title: 'Infrastructure',
+		options: {
+			'redis': { label: 'Redis', hint: 'KV storage + cache' },
+			'docker-compose': { label: 'docker compose', hint: 'local PostgreSQL / Redis (when chosen)' },
+			'dockerfile': { label: 'Production Dockerfile' },
+		},
+	})
+	const defaults = [
+		...modules.extras,
+		...(modules.redis ? ['redis'] : []),
+		...(start.docker.services ? ['docker-compose'] : []),
+		...(start.docker.production ? ['dockerfile'] : []),
+	]
+	const features = new Set(await multiselect('Features', groups, defaults))
+	modules.extras = Object.keys(extras).filter(key => features.has(key))
+	modules.redis = features.has('redis')
+	const docker = {
+		services: features.has('docker-compose') && (modules.database === 'postgresql' || modules.redis),
+		production: features.has('dockerfile'),
 	}
 
 	const needsSite = modules.extras.some(key => extras[key]?.site)
-	const siteUrl = needsSite ? await text('Production site URL (for SEO / llms.txt)', base.project.siteUrl) : base.project.siteUrl
-	const agent = await askAgent(base.agent)
+	const siteUrl = needsSite ? await text('Production site URL (SEO, llms.txt)', base.project.siteUrl) : base.project.siteUrl
+
+	// Step 3: how AI agents work in the project.
+	const agent = await askAgents(base.agent, 3, 3)
 
 	return {
 		...base,
 		packageManager,
 		packageManagerVersion: versionOf(packageManager),
-		project: { name: slug(name), siteUrl },
+		project: { name: base.project.name, siteUrl },
 		modules,
 		docker,
 		agent,
 	}
 }
 
-async function askModules(current) {
-	const modules = { ...current }
-	modules.ui = await select('UI', ui, current.ui)
-	modules.auth = await select('Authentication', auth, current.auth)
-	const dbDefault = modules.auth === 'supabase' && current.database === 'none' ? 'supabase' : current.database
-	modules.database = await select('Database', database, dbDefault)
-	if (['postgresql', 'sqlite'].includes(modules.database)) {
-		const toolkits = modules.database === 'postgresql' ? orm : Object.fromEntries(Object.entries(orm).filter(([, option]) => !option.postgresOnly))
-		modules.orm = await select('Database toolkit', toolkits, current.orm in toolkits ? current.orm : 'drizzle')
-	}
-	modules.redis = await confirm('Redis (KV storage + cache)?', current.redis)
-
-	const provided = new Set(ui[modules.ui]?.provides ?? [])
-	const chosen = []
-	for (const [group, label] of Object.entries(extraGroups)) {
-		const options = Object.fromEntries(Object.entries(extras).filter(([key, option]) => option.group === group && !provided.has(key)))
-		chosen.push(...await multiselect(label, options, current.extras.filter(key => key in options)))
-	}
-	modules.extras = chosen
-	return modules
-}
-
-async function askDocker(modules, current) {
-	const hasServices = modules.database === 'postgresql' || modules.redis
-	heading('Docker')
-	const services = hasServices ? await confirm('docker compose for local PostgreSQL/Redis?', true) : false
-	const production = await confirm('Production Dockerfile?', current.production)
-	return { services, production }
-}
-
-async function askAgent(current) {
+async function askAgents(current, index, total) {
 	const agent = { ...agentDefaults, ...current }
-	heading('AI agent rules')
-	agent.tools = await multiselect('Which AI tools does the team use?', agentTools, agent.tools)
-	agent.comments = await select('Code comments written by agents', commentPolicies, agent.comments)
-	agent.verify = await select('When should agents run typecheck and build?', verifyPolicies, agent.verify)
-	agent.targetedTests = await confirm('Allow agents to run the tests for the code they changed (once) without asking?', agent.targetedTests)
-	agent.coAuthor = await confirm('Add an AI co-author line to commits and PRs?', agent.coAuthor)
-	agent.decisionDocs = await confirm('Ask agents to record architecture decisions in docs/decisions/?', agent.decisionDocs)
-	agent.playwrightMcp = await confirm('Add the Playwright MCP server (lets agents open the app in a browser)?', agent.playwrightMcp)
+	step(index, total, 'AI agents', 'tools and what agents may do without asking')
+	const defaults = [
+		...agent.tools,
+		...(agent.verify === 'after-feature' ? ['verify-after-feature'] : []),
+		...(agent.targetedTests ? ['targeted-tests'] : []),
+		...(agent.coAuthor ? ['co-author'] : []),
+		...(agent.decisionDocs ? ['decision-docs'] : []),
+		...(agent.playwrightMcp ? ['playwright-mcp'] : []),
+	]
+	const picked = new Set(await multiselect('AI tools and agent rules', [
+		{ title: 'AI tools the team uses', options: agentTools },
+		{ title: 'Agents may, without asking', options: agentBehaviour },
+		{ title: 'Extras', options: agentExtras },
+	], defaults))
+	agent.tools = Object.keys(agentTools).filter(key => picked.has(key))
+	agent.verify = picked.has('verify-after-feature') ? 'after-feature' : 'on-request'
+	agent.targetedTests = picked.has('targeted-tests')
+	agent.coAuthor = picked.has('co-author')
+	agent.decisionDocs = picked.has('decision-docs')
+	agent.playwrightMcp = picked.has('playwright-mcp')
+	agent.comments = await select('Code comments (in agent code and generated files)', commentPolicies, agent.comments)
 	return agent
+}
+
+function databaseKey(modules) {
+	if (modules.database === 'postgresql' || modules.database === 'sqlite') {
+		const key = `${modules.database}:${modules.orm}`
+		return key in databaseChoices ? key : `${modules.database}:drizzle`
+	}
+	return modules.database
+}
+
+function databaseFromKey(key, currentOrm) {
+	const [database, orm] = key.split(':')
+	return { database, orm: orm ?? currentOrm }
 }
 
 function install(config, stack) {
@@ -208,14 +253,14 @@ function finish(config) {
 	const p = pm(config.packageManager)
 	run(p.run('postinstall'), { optional: true })
 	run(p.run('lint:fix'), { optional: true })
-	if (spawnSync('git', ['rev-parse', '--git-dir'], { cwd: ROOT, stdio: 'ignore' }).status === 0) {
-		run('node ai/setup/git-hooks.mjs', { optional: true })
+	if (spawnSync('git', ['rev-parse', '--git-dir'], { cwd: getTarget(), stdio: 'ignore' }).status === 0) {
+		run(p.exec('simple-git-hooks'), { optional: true })
 	}
 }
 
 function run(command, { optional = false } = {}) {
 	process.stdout.write(color.dim(`\n$ ${command}\n`))
-	const result = spawnSync(command, { cwd: ROOT, stdio: 'inherit', shell: true })
+	const result = spawnSync(command, { cwd: getTarget(), stdio: 'inherit', shell: true })
 	if (result.status !== 0) {
 		if (optional) {
 			process.stdout.write(color.warn(`  (failed, continuing: ${command})\n`))
@@ -230,7 +275,7 @@ function run(command, { optional = false } = {}) {
 
 function done(config, stack) {
 	const p = pm(config.packageManager)
-	const steps = stack.nextSteps.map(step => step.replaceAll('{dlx}', p.dlx))
+	const steps = stack.nextSteps.map(item => item.replaceAll('{dlx}', p.dlx))
 	heading('Done')
 	stackSummary(config).forEach(line => process.stdout.write(`  ${line}\n`))
 	process.stdout.write(`\n  ${color.bold('Next')}\n`)
@@ -242,8 +287,8 @@ function done(config, stack) {
 		process.stdout.write(`  • Start local services: ${p.run('services:up')}\n`)
 	}
 	process.stdout.write(`  • Start the app: ${p.run('dev')}\n`)
-	for (const step of steps) {
-		process.stdout.write(`  • ${step}\n`)
+	for (const item of steps) {
+		process.stdout.write(`  • ${item}\n`)
 	}
 	if (config.agent.tools.includes('codex')) {
 		process.stdout.write('  • Codex: trust this project, then approve the format hook with /hooks\n')
@@ -283,7 +328,7 @@ function slug(name) {
 
 main()
 	.catch((error) => {
-		process.stdout.write(color.err(`\n✗ ${error.message}\n`))
-		process.exitCode = 1
+		process.stdout.write(error.cancelled ? color.warn('\nCancelled.\n') : color.err(`\n✗ ${error.message}\n`))
+		process.exitCode = error.cancelled ? 130 : 1
 	})
 	.finally(closePrompts)
