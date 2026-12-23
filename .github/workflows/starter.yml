@@ -121,7 +121,6 @@ jobs:
       SKIP_INSTALL_SIMPLE_GIT_HOOKS: 1
       # The commit under test (the fork's head commit for pull requests).
       TEMPLATE: gh:${{ github.event.pull_request.head.repo.full_name || github.repository }}#${{ github.event.pull_request.head.sha || github.sha }}
-      PROJECT: ${{ runner.temp }}/created-app
 
     steps:
       - uses: actions/checkout@v5
@@ -139,7 +138,7 @@ jobs:
         run: npm install --prefix create --no-audit --no-fund
 
       - name: Create a project and run the wizard
-        run: node create/index.mjs "$PROJECT" --template "$TEMPLATE" --pm ${{ matrix.pm }} --preset minimal --yes
+        run: node create/index.mjs "$RUNNER_TEMP/created-app" --template "$TEMPLATE" --pm ${{ matrix.pm }} --preset minimal --yes
 
       - name: Check the created project
         working-directory: ${{ runner.temp }}/created-app
