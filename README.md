@@ -77,6 +77,9 @@ docs/                       architecture, decisions, AI workflow, evals
 
 ## Working on the starter itself
 
-- `create/` is the `create-nuxt-ai-starter` npm package (download + wizard). Publish it from that folder; bump its `version` first.
+- `create/` is the `create-nuxt-ai-starter` npm package (download + wizard).
 - `.github/workflows/starter.yml` runs the wizard with several module combinations and tests the create command on every push.
-- Both are template-only: the wizard deletes them from projects it sets up. So don't run the wizard in this repository itself; test it in a copy.
+- `.github/workflows/release-create.yml` publishes `create/` to npm through trusted publishing (no token, no 2FA prompt). To release:
+  1. Bump `version` in `create/package.json` and commit.
+  2. `git tag create-v<version> && git push origin create-v<version>`
+- These are template-only: the wizard deletes them from projects it sets up. So don't run the wizard in this repository itself; test it in a copy.

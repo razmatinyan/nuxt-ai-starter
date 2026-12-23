@@ -1,0 +1,47 @@
+# Publishes create/ (the create-nuxt-ai-starter package) to npm when a create-v<version> tag is pushed.
+# Uses npm trusted publishing (OIDC): no npm token is stored anywhere, and no 2FA prompt is needed.
+# Release: bump "version" in create/package.json, commit, then
+#   git tag create-v<version> && git push origin create-v<version>
+# Template-only: the setup wizard deletes this file from projects it sets up.
+name: Release create-nuxt-ai-starter
+
+on:
+  push:
+    tags: ['create-v*']
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    # Only create-v* tags may deploy to this environment (repo settings), and npm trusts only this workflow + environment.
+    environment: npm
+    defaults:
+      run:
+        working-directory: create
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          registry-url: https://registry.npmjs.org
+
+      - name: Tag matches the package version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "create-v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match create/package.json version $version"
+            exit 1
+          fi
+
+      - name: Install
+        run: npm install --no-audit --no-fund
+
+      - name: The command creates a project from this commit
+        run: node index.mjs "$RUNNER_TEMP/release-check" --template "gh:${{ github.repository }}#${{ github.sha }}" --pm npm --preset minimal --yes --no-install
+
+      - name: Publish
+        run: npm publish --access public

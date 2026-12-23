@@ -143,7 +143,7 @@ jobs:
       - name: Check the created project
         working-directory: ${{ runner.temp }}/created-app
         run: |
-          test ! -e create && test ! -e .github/workflows/starter.yml
+          test ! -e create && test ! -e .github/workflows/starter.yml && test ! -e .github/workflows/release-create.yml
           node -e "process.exit(require('./ai.config.json').setupDone ? 0 : 1)"
           ${{ matrix.pm == 'pnpm' && 'pnpm' || 'npm run' }} lint
           ${{ matrix.pm == 'pnpm' && 'pnpm' || 'npm run' }} build
