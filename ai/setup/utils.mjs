@@ -174,7 +174,7 @@ export function pm(name) {
 		addDev: isPnpm ? 'pnpm add -D' : 'npm install -D',
 		ci: isPnpm ? 'pnpm install --frozen-lockfile' : 'npm ci',
 		lockfile: isPnpm ? 'pnpm-lock.yaml' : 'package-lock.json',
-		create: isPnpm ? 'pnpm dlx create-nuxt-ai-starter@latest' : 'npx create-nuxt-ai-starter@latest',
+		create: isPnpm ? 'pnpm --config.dlx-cache-max-age=0 dlx create-nuxt-ai-starter@latest' : 'npx create-nuxt-ai-starter@latest',
 	}
 }
 
