@@ -1,6 +1,6 @@
 {
 	"name": "create-nuxt-ai-starter",
-	"version": "0.3.0",
+	"version": "0.3.1",
 	"description": "Create a Nuxt 4 project from the Nuxt AI starter and run its setup wizard: modules, AGENTS.md, skills, MCP and formatting for Claude Code, Codex, Cursor and Copilot.",
 	"type": "module",
 	"bin": {
