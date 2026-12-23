@@ -172,7 +172,7 @@ async function askAll(saved) {
 	const provided = new Set(ui[modules.ui]?.provides ?? [])
 	const groups = Object.entries(extraGroups).map(([group, title]) => ({
 		title,
-		options: Object.fromEntries(Object.entries(extras).filter(([key, option]) => option.group === group && !provided.has(key))),
+		options: Object.fromEntries(Object.entries(extras).filter(([key, option]) => option.group === group && !option.always && !provided.has(key))),
 	}))
 	groups.push({
 		title: 'Infrastructure',

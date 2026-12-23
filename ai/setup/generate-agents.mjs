@@ -156,6 +156,19 @@ ${stack.scripts.test ? '- `test/`: `unit/`, `nuxt/` (Nuxt runtime), `e2e/`\n' : 
 - Server code: import handlers and helpers from \`nuxt/server\` (\`defineHandler\`, \`readValidatedBody\`, \`createError({ status, statusText })\`), so it keeps working on Nuxt 5.
 - ${COMMENT_RULES[agent.comments]}
 
+## Design and copy
+
+These apply to every page and component, whatever the UI library:
+
+- Font: **Inter** for all text (loaded by \`@nuxt/fonts\`). Don't add other fonts, monospace ones like JetBrains Mono included, unless asked.
+- No em dashes (—) in website text. Use a comma, colon, period or parentheses instead.
+- No uppercase text: no all-caps copy, no \`text-transform: uppercase\`, no \`uppercase\` class.
+- No eyebrows: no small label or kicker above a heading.
+- No indicator dots (status or "live" dots in front of labels and badges).
+- No gradients on blocks, icons or text (backgrounds, borders, gradient-clipped text). Use solid colours.
+- No row of three feature cards. Pick a layout that fits the content.
+- No arrow-up-right icons (↗) next to links or text.
+
 ## Working rules
 
 1. **Stay in scope.** Do what was asked. If you notice other work worth doing, list it at the end of your reply and leave it alone.

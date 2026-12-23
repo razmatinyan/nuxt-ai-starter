@@ -1,7 +1,8 @@
 // Writes the Nuxt app side: nuxt.config.ts, package.json fields, module files, env, Docker, CI.
 import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { path, pm, readJson, toJs, write, writeJson } from './utils.mjs'
-import { agentTools, ui } from './catalog.mjs'
+import { brandIcons } from './brand-icons.mjs'
+import { agentTools } from './catalog.mjs'
 import { stackSummary } from './resolve.mjs'
 
 const STYLE = { indent: 'tab', quotes: 'single', semi: false }
@@ -14,7 +15,7 @@ export function generateApp(config, stack, { force = false } = {}) {
 	// The template's own app.vue is replaced on first setup (e.g. to add <UApp>); later runs keep your edits.
 	const keepEdited = !force && Boolean(config.setupDone)
 	track('app/app.vue', write('app/app.vue', appVue(stack), { once: keepEdited }))
-	track('app/pages/index.vue', write('app/pages/index.vue', indexPage(config, p), { once: keepEdited }))
+	track('app/pages/index.vue', write('app/pages/index.vue', indexPage(config), { once: keepEdited }))
 
 	for (const [file, content] of Object.entries(stack.files)) {
 		const body = typeof content === 'function' ? content({ config, stack, pm: p }) : content
@@ -219,97 +220,106 @@ function appVue(stack) {
 	return `<template>\n${indent(content, 1)}\n</template>\n`
 }
 
-/** The welcome page: what was set up, where to start, and the commands. Plain scoped CSS, so it works with any UI choice. */
-function indexPage(config, p) {
-	const stack = stackSummary(config).map(line => line.split(/: (.*)/s).slice(0, 2))
-	const agents = config.agent.tools.map(key => agentTools[key]?.label).filter(Boolean)
-	if (agents.length) {
-		stack.push(['AI agents', agents.join(', ')])
+/** The welcome page: project name, chosen AI agents and stack, and a link to the starter. Plain scoped CSS, so it works with any UI choice. */
+function indexPage(config) {
+	const { modules } = config
+	const tiles = {
+		claude: { background: '#f4efe6', color: '#d97757' },
+		codex: { background: '#000000', color: '#ffffff' },
+		cursor: { background: '#141414', color: '#ffffff' },
+		copilot: { background: '#ffffff', color: '#000000' },
 	}
-	const links = [
-		['Nuxt docs', 'https://nuxt.com/docs'],
-		...(ui[config.modules.ui]?.docs ? [[`${ui[config.modules.ui].label} docs`, ui[config.modules.ui].docs]] : []),
-		['Nuxt modules', 'https://nuxt.com/modules'],
-		['Starter on GitHub', 'https://github.com/razmatinyan/nuxt-ai-starter'],
+	const agents = config.agent.tools.filter(key => brandIcons[key] && tiles[key])
+	const orm = modules.database === 'sqlite' && modules.orm === 'nuxthub' ? 'drizzle' : modules.orm
+	const stack = [
+		['nuxt', 'Nuxt'],
+		...({ 'nuxt-ui': [['nuxt', 'Nuxt UI']], 'shadcn': [['shadcn', 'shadcn/ui']], 'tailwind': [['tailwind', 'Tailwind CSS']] }[modules.ui] ?? [['vue', 'Vue']]),
+		...({ postgresql: [['postgresql', 'PostgreSQL']], sqlite: [['sqlite', 'SQLite']], supabase: [['supabase', 'Supabase']] }[modules.database] ?? []),
+		...(['postgresql', 'sqlite'].includes(modules.database) ? [{ nuxthub: ['drizzle', 'Drizzle'], drizzle: ['drizzle', 'Drizzle'], prisma: ['prisma', 'Prisma'] }[orm]].filter(Boolean) : []),
+		...(modules.redis ? [['redis', 'Redis']] : []),
+		...(modules.auth === 'better-auth' ? [['betterauth', 'Better Auth']] : []),
 	]
-	const commands = [
-		['Lint and fix formatting', p.run('lint:fix')],
-		['Typecheck', p.run('typecheck')],
-		['Build for production', p.run('build')],
-		['Change AI agent rules', p.run('ai:config')],
-	]
-	const steps = [
-		['Edit this page', `Open <code>app/pages/index.vue</code>. Pages in <code>app/pages/</code> become routes, components in <code>app/components/</code> are auto-imported.`],
-		['Ask your agent', `Agents follow <code>AGENTS.md</code>. Describe a feature, e.g. “add a contact page with a validated form”, and review the diff.`],
-		['Add modules', `Run <code>${p.run('ai:update')}</code> to add modules or features later. It updates the config and the agent rules together.`],
-	]
-	const title = config.project.name.replace(/\\/g, '\\\\').replace(/'/g, '\\\'')
-	const rows = (items, render) => items.map(render).join('\n')
+	const sq = text => `'${String(text).replace(/\\/g, '\\\\').replace(/'/g, '\\\'')}'`
+	const agentsConst = agents.length
+		? `\nconst agents = [\n${agents.map(key => `\t{ label: ${sq(agentTools[key].label)}, background: ${sq(tiles[key].background)}, color: ${sq(tiles[key].color)}, path: ${sq(brandIcons[key].path)} },`).join('\n')}\n]\n`
+		: ''
+	const agentList = agents.length
+		? `
+			<ul
+				class="agents"
+				aria-label="AI agents"
+			>
+				<li
+					v-for="agent in agents"
+					:key="agent.label"
+					:title="agent.label"
+					:style="{ background: agent.background, color: agent.color }"
+				>
+					<svg
+						viewBox="0 0 24 24"
+						width="16"
+						height="16"
+						aria-hidden="true"
+					><path
+						fill="currentColor"
+						:d="agent.path"
+					/></svg>
+					<span class="sr-only">{{ agent.label }}</span>
+				</li>
+			</ul>
+`
+		: ''
 	return `<script setup lang="ts">
-const title = '${title}'
+const title = ${sq(config.project.name)}
+${agentsConst}
+const stack = [
+${stack.map(([key, label]) => `\t{ label: ${sq(label)}, path: ${sq(brandIcons[key].path)} },`).join('\n')}
+]
 
 useSeoMeta({ title })
 </script>
 
 <template>
 	<main class="welcome">
-		<header class="hero">
-			<p class="badge">
-				<span class="dot" />
-				Running on Nuxt 4
-			</p>
+		<section class="hero">
 			<h1>{{ title }}</h1>
 			<p class="lead">
-				Your app is up. It is set up for AI-assisted development: lint, types, agent rules and skills are ready.
+				A Nuxt 4 app set up for <strong>AI-assisted development</strong>, with agent rules, skills and formatting ready. Edit <strong>app/pages/index.vue</strong> to make it yours.
 			</p>
-		</header>
-
-		<section aria-labelledby="steps">
-			<h2 id="steps">
-				Next steps
-			</h2>
-			<ol class="steps">
-${rows(steps, ([heading, body], i) => `				<li class="card">
-					<span class="number">${i + 1}</span>
-					<h3>${heading}</h3>
-					<p>${body}</p>
-				</li>`)}
-			</ol>
-		</section>
-
-		<div class="columns">
-			<section aria-labelledby="stack">
-				<h2 id="stack">
-					Your stack
-				</h2>
-				<dl class="list">
-${rows(stack, ([label, value]) => `					<div>
-						<dt>${escapeHtml(label)}</dt>
-						<dd>${escapeHtml(value)}</dd>
-					</div>`)}
-				</dl>
-			</section>
-
-			<section aria-labelledby="commands">
-				<h2 id="commands">
-					Commands
-				</h2>
-				<dl class="list">
-${rows(commands, ([label, command]) => `					<div>
-						<dt>${label}</dt>
-						<dd><code>${command}</code></dd>
-					</div>`)}
-				</dl>
-			</section>
-		</div>
-
-		<footer class="links">
-${rows(links, ([label, href]) => `			<a
-				href="${href}"
+${agentList}
+			<a
+				class="button"
+				href="https://github.com/razmatinyan/nuxt-ai-starter"
 				target="_blank"
 				rel="noopener"
-			>${escapeHtml(label)} ↗</a>`)}
-		</footer>
+			>Star on GitHub</a>
+		</section>
+
+		<section
+			class="stack"
+			aria-labelledby="stack-title"
+		>
+			<p id="stack-title">
+				Set up with
+			</p>
+			<ul>
+				<li
+					v-for="item in stack"
+					:key="item.label"
+				>
+					<svg
+						viewBox="0 0 24 24"
+						width="22"
+						height="22"
+						aria-hidden="true"
+					><path
+						fill="currentColor"
+						:d="item.path"
+					/></svg>
+					{{ item.label }}
+				</li>
+			</ul>
+		</section>
 	</main>
 </template>
 
@@ -319,187 +329,141 @@ ${rows(links, ([label, href]) => `			<a
 }
 
 .welcome {
-	--fg: light-dark(#0f172a, #e2e8f0);
-	--muted: light-dark(#475569, #94a3b8);
-	--bg: light-dark(#ffffff, #020617);
-	--border: light-dark(#e2e8f0, #1e293b);
-	--card: light-dark(#f8fafc, #0f172a);
-	--accent: #00dc82;
-	--accent-text: light-dark(#047857, #34d399);
+	position: relative;
+	display: flex;
 	box-sizing: border-box;
 	min-height: 100vh;
-	padding: 72px max(24px, calc((100% - 960px) / 2)) 48px;
-	color-scheme: light dark;
-	background: var(--bg);
-	color: var(--fg);
-	font-family: system-ui, sans-serif;
-	line-height: 1.6;
-}
-
-:global(html.light) .welcome {
-	color-scheme: light;
-}
-
-:global(html.dark) .welcome {
-	color-scheme: dark;
-}
-
-.hero {
-	margin-bottom: 56px;
-}
-
-.badge {
-	display: inline-flex;
-	gap: 8px;
+	flex-direction: column;
 	align-items: center;
-	margin: 0 0 20px;
-	padding: 4px 12px;
-	border: 1px solid var(--border);
-	border-radius: 999px;
-	color: var(--muted);
-	font-size: 14px;
+	justify-content: center;
+	gap: 72px;
+	padding: 96px 24px;
+	overflow: hidden;
+	color-scheme: dark;
+	background: #0a0a0a;
+	color: #fafafa;
+	font-family: Inter, system-ui, sans-serif;
+	text-align: center;
+	-webkit-font-smoothing: antialiased;
 }
 
-.dot {
-	width: 8px;
-	height: 8px;
-	border-radius: 50%;
-	background: var(--accent);
-	box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent);
+.welcome::before {
+	position: absolute;
+	inset: 0;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Ccircle cx='1' cy='1' r='1' fill='%23ffffff'/%3E%3C/svg%3E");
+	content: '';
+	mask-image: linear-gradient(to right, #000 0%, transparent 28%, transparent 72%, #000 100%);
+	opacity: 0.12;
+	pointer-events: none;
+}
+
+.hero,
+.stack {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
 }
 
 h1 {
-	margin: 0 0 12px;
-	font-size: clamp(36px, 6vw, 56px);
-	font-weight: 700;
+	max-width: 720px;
+	margin: 0;
+	font-size: clamp(40px, 6vw, 60px);
+	font-weight: 600;
 	line-height: 1.1;
-	letter-spacing: -0.02em;
+	letter-spacing: -0.035em;
+	overflow-wrap: anywhere;
 }
 
 .lead {
-	max-width: 620px;
-	margin: 0;
-	color: var(--muted);
-	font-size: 18px;
+	max-width: 460px;
+	margin: 20px 0 0;
+	color: #a1a1a1;
+	font-size: 16px;
+	line-height: 1.6;
 }
 
-h2 {
-	margin: 0 0 16px;
-	color: var(--muted);
-	font-size: 13px;
-	font-weight: 600;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
+.lead strong {
+	color: #fafafa;
+	font-weight: 500;
 }
 
-h3 {
-	margin: 12px 0 6px;
-	font-size: 17px;
-	font-weight: 600;
+.agents {
+	display: flex;
+	gap: 8px;
+	margin: 28px 0 0;
+	padding: 0;
+	list-style: none;
 }
 
-section {
-	margin-bottom: 48px;
-}
-
-.steps {
+.agents li {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-	gap: 16px;
+	width: 30px;
+	height: 30px;
+	place-items: center;
+	border: 1px solid #262626;
+	border-radius: 8px;
+}
+
+.button {
+	margin-top: 32px;
+	padding: 10px 20px;
+	border-radius: 999px;
+	background: #fafafa;
+	color: #0a0a0a;
+	font-size: 14px;
+	font-weight: 500;
+	text-decoration: none;
+	transition: background-color 0.15s;
+}
+
+.button:hover {
+	background: #d4d4d4;
+}
+
+.button:focus-visible {
+	outline: 2px solid #fafafa;
+	outline-offset: 3px;
+}
+
+.stack p {
+	margin: 0 0 24px;
+	color: #737373;
+	font-size: 14px;
+}
+
+.stack ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 20px 48px;
+	justify-content: center;
 	margin: 0;
 	padding: 0;
 	list-style: none;
 }
 
-.card {
-	padding: 20px;
-	border: 1px solid var(--border);
-	border-radius: 12px;
-	background: var(--card);
-}
-
-.card p {
-	margin: 0;
-	overflow-wrap: anywhere;
-	color: var(--muted);
-	font-size: 15px;
-}
-
-.number {
-	display: inline-grid;
-	width: 28px;
-	height: 28px;
-	place-items: center;
-	border-radius: 8px;
-	background: color-mix(in srgb, var(--accent) 18%, transparent);
-	color: var(--accent-text);
-	font-size: 14px;
-	font-weight: 700;
-}
-
-.columns {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-	gap: 0 48px;
-}
-
-.list {
-	margin: 0;
-	border-top: 1px solid var(--border);
-}
-
-.list div {
+.stack li {
 	display: flex;
-	gap: 16px;
-	justify-content: space-between;
-	padding: 10px 0;
-	border-bottom: 1px solid var(--border);
-	font-size: 15px;
+	gap: 8px;
+	align-items: center;
+	color: #a3a3a3;
+	font-size: 19px;
+	font-weight: 600;
+	letter-spacing: -0.02em;
 }
 
-.list dt {
-	color: var(--muted);
-}
-
-.list dd {
-	min-width: 0;
-	margin: 0;
-	overflow-wrap: anywhere;
-	text-align: right;
-}
-
-code {
-	padding: 2px 6px;
-	border-radius: 6px;
-	background: color-mix(in srgb, var(--muted) 14%, transparent);
-	font-family: ui-monospace, monospace;
-	font-size: 0.875em;
-}
-
-.links {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px 24px;
-	padding-top: 24px;
-	border-top: 1px solid var(--border);
-}
-
-.links a {
-	color: var(--accent-text);
-	font-weight: 500;
-	text-decoration: none;
-}
-
-.links a:hover {
-	text-decoration: underline;
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
 }
 </style>
 `
 }
 
-function escapeHtml(text) {
-	return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\{\{/g, '{&#123;')
-}
 
 function indent(text, level) {
 	const tabs = '\t'.repeat(level)

@@ -6,7 +6,8 @@ export function resolveStack(config) {
 	const { modules } = config
 	const uiOption = ui[modules.ui] ?? ui.none
 	const provided = new Set(uiOption.provides ?? [])
-	const chosenExtras = modules.extras.filter(key => extras[key] && !provided.has(key))
+	const always = Object.keys(extras).filter(key => extras[key].always && !modules.extras.includes(key))
+	const chosenExtras = [...modules.extras, ...always].filter(key => extras[key] && !provided.has(key))
 
 	const parts = [
 		uiOption,

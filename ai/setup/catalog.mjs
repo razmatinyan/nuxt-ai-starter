@@ -15,7 +15,7 @@
 //   notes            lines for the "Stack notes" section of AGENTS.md
 //   nextSteps        printed after setup (manual steps)
 //   provides         extras that become redundant (hidden from the extras list)
-//   docs             (UI options) docs URL linked from the generated welcome page
+//   always           (extras) always installed, never asked (e.g. Nuxt Fonts for the default Inter typeface)
 
 import { readFileSync } from 'node:fs'
 
@@ -26,15 +26,22 @@ const template = name => readFileSync(new URL(`./templates/${name}.tpl`, import.
 
 const NUXT_UI_CSS = `@import "tailwindcss";
 @import "@nuxt/ui";
+
+@theme {
+	--font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+}
 `
 
 const TAILWIND_CSS = `@import "tailwindcss";
+
+@theme {
+	--font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+}
 `
 
 export const ui = {
 	'nuxt-ui': {
 		label: 'Nuxt UI',
-		docs: 'https://ui.nuxt.com/docs',
 		hint: 'official component library (Reka UI + Tailwind). Includes Icon, Fonts and color mode',
 		modules: ['@nuxt/ui'],
 		deps: ['@nuxt/ui', 'tailwindcss'],
@@ -49,7 +56,6 @@ export const ui = {
 	},
 	'shadcn': {
 		label: 'shadcn-vue (shadcn-nuxt)',
-		docs: 'https://www.shadcn-vue.com/docs',
 		hint: 'copy-in components you own, Tailwind based',
 		modules: ['shadcn-nuxt'],
 		deps: ['shadcn-nuxt', 'tailwindcss', '@tailwindcss/vite'],
@@ -64,7 +70,6 @@ export const ui = {
 	},
 	'ui-sdk': {
 		label: 'UI SDK (beta)',
-		docs: 'https://ui-sdk.dev/docs/vue',
 		hint: 'unstyled, accessible components by Vercel Labs (@ui-sdk/vue)',
 		modules: ['@ui-sdk/vue'],
 		deps: ['@ui-sdk/vue', '@ui-sdk/core'],
@@ -75,7 +80,6 @@ export const ui = {
 	},
 	'tailwind': {
 		label: 'Tailwind CSS only',
-		docs: 'https://tailwindcss.com/docs',
 		hint: 'no component library',
 		deps: ['tailwindcss', '@tailwindcss/vite'],
 		tailwind: true,
@@ -467,7 +471,7 @@ export const extras = {
 	},
 	'image': { group: 'essentials', label: 'Nuxt Image', modules: ['@nuxt/image'], deps: ['@nuxt/image'], notes: ['Images: use `<NuxtImg>`/`<NuxtPicture>` instead of `<img>` for local and remote images.'] },
 	'icon': { group: 'essentials', label: 'Nuxt Icon', hint: 'Iconify icons', modules: ['@nuxt/icon'], deps: ['@nuxt/icon'] },
-	'fonts': { group: 'essentials', label: 'Nuxt Fonts', modules: ['@nuxt/fonts'], deps: ['@nuxt/fonts'] },
+	'fonts': { group: 'essentials', label: 'Nuxt Fonts', always: true, modules: ['@nuxt/fonts'], deps: ['@nuxt/fonts'] },
 	'color-mode': { group: 'essentials', label: 'Color mode', hint: 'dark/light', modules: ['@nuxtjs/color-mode'], deps: ['@nuxtjs/color-mode'] },
 	'vueuse': { group: 'essentials', label: 'VueUse', hint: 'auto-imported composables', modules: ['@vueuse/nuxt'], deps: ['@vueuse/nuxt', '@vueuse/core'], notes: ['Composables: VueUse is auto-imported; prefer it over hand-written browser/event utilities.'] },
 	'hints': { group: 'essentials', label: 'Nuxt Hints', hint: 'dev-time performance/security hints', modules: ['@nuxt/hints'], deps: ['@nuxt/hints'] },
