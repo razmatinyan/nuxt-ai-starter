@@ -1,0 +1,14 @@
+{
+	"name": "nuxt-ai-starter",
+	"description": "Plugins from the Nuxt AI starter",
+	"owner": {
+		"name": "razmatinyan"
+	},
+	"plugins": [
+		{
+			"name": "nuxt-ai",
+			"source": "./ai/plugin",
+			"description": "Nuxt 4 skills, subagents and a format-on-edit hook for AI-assisted development."
+		}
+	]
+}

@@ -1,0 +1,26 @@
+# Shared by every editor, the AI agents' format hook and the pre-commit hook.
+# Formatting itself is done by ESLint (see nuxt.config.ts → eslint.config.stylistic).
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = tab
+indent_size = 3
+tab_width = 3
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# YAML does not allow tabs.
+[*.{yml,yaml}]
+indent_style = space
+indent_size = 2
+
+# Prisma's own formatter uses two spaces.
+[*.prisma]
+indent_style = space
+indent_size = 2
+
+# Two trailing spaces are a line break in Markdown.
+[*.md]
+trim_trailing_whitespace = false

@@ -1,0 +1,41 @@
+{
+	"name": "nuxt-ai-starter",
+	"type": "module",
+	"private": true,
+	"engines": {
+		"node": ">=24"
+	},
+	"scripts": {
+		"dev": "nuxt dev",
+		"build": "nuxt build",
+		"generate": "nuxt generate",
+		"preview": "nuxt preview",
+		"postinstall": "nuxt prepare",
+		"prepare": "node ai/setup/git-hooks.mjs",
+		"lint": "eslint .",
+		"lint:fix": "eslint . --fix",
+		"typecheck": "nuxt typecheck",
+		"ai:setup": "node ai/setup/index.mjs",
+		"ai:config": "node ai/setup/index.mjs --agents-only"
+	},
+	"dependencies": {
+		"nuxt": "^4.7.1",
+		"vue": "^3.5.48",
+		"vue-router": "^5.7.6"
+	},
+	"devDependencies": {
+		"@nuxt/eslint": "^1.17.0",
+		"eslint": "^10.17.0",
+		"eslint-plugin-format": "^2.0.1",
+		"lint-staged": "^17.7.1",
+		"simple-git-hooks": "^2.14.0",
+		"typescript": "~6.0.3",
+		"vue-tsc": "^3.4.4"
+	},
+	"simple-git-hooks": {
+		"pre-commit": "node node_modules/lint-staged/bin/lint-staged.js"
+	},
+	"lint-staged": {
+		"*.{js,mjs,cjs,ts,mts,cts,vue,css,scss,html}": "eslint --fix"
+	}
+}
