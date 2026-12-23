@@ -1,8 +1,18 @@
 # Nuxt AI starter
 
+[![npm](https://img.shields.io/npm/v/create-nuxt-ai-starter?color=00dc82&label=npm)](https://www.npmjs.com/package/create-nuxt-ai-starter)
 [![Starter smoke test](https://github.com/razmatinyan/nuxt-ai-starter/actions/workflows/starter.yml/badge.svg)](https://github.com/razmatinyan/nuxt-ai-starter/actions/workflows/starter.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-A Nuxt 4 starter set up for AI-assisted development with **Claude Code, Codex, Cursor and GitHub Copilot**. One setup wizard installs the modules you pick and writes the agent rules, skills, MCP config and formatting so people and agents produce the same code.
+**Claude Code, Codex, Cursor and GitHub Copilot write the same Nuxt code as you do.**
+
+Every agent reads one `AGENTS.md`, uses the same skills and the Nuxt MCP server, and every edit (yours or an agent's) goes through the same formatter. One command sets up a Nuxt 4 project with the modules you pick and the agent rules your team agrees on.
+
+```bash
+npm create nuxt-ai-starter@latest my-app
+```
+
+![The setup wizard: pick a starting point, features and AI tools, then the project is installed](ai/demo/demo.gif)
 
 ## Quick start
 
@@ -84,4 +94,9 @@ create/         the create-nuxt-ai-starter npm package (downloads the template, 
 - `.github/workflows/release-create.yml` publishes `create/` to npm through trusted publishing (no token, no 2FA prompt). To release:
   1. Bump `version` in `create/package.json` and commit.
   2. `git tag create-v<version> && git push origin create-v<version>`
+- `ai/demo/demo.tape` records the GIF above. After a change to the wizard's questions, run the "Record README demo" workflow from the Actions tab; it commits the new GIF.
 - None of this ends up in projects. The wizard refuses to run in place inside this repository, so it can't delete its own tooling.
+
+## License
+
+[MIT](LICENSE). Projects you create with the starter are yours: the wizard doesn't copy this license into them, and you don't need to credit the starter.

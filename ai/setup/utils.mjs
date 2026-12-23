@@ -34,6 +34,8 @@ export const TEMPLATE_ONLY = [
 	'.claude-plugin',
 	'.github/workflows/starter.yml',
 	'.github/workflows/release-create.yml',
+	'.github/workflows/demo.yml',
+	'LICENSE',
 	'README.md',
 	'ai.config.json',
 	'node_modules',
@@ -106,7 +108,7 @@ export function copySkeleton() {
 /** After an in-place setup, removes the template's own tooling from the project. */
 export function removeTemplateOnly() {
 	const removed = []
-	for (const rel of ['ai', 'create', '.claude-plugin', '.github/workflows/starter.yml', '.github/workflows/release-create.yml']) {
+	for (const rel of ['ai', 'create', '.claude-plugin', '.github/workflows/starter.yml', '.github/workflows/release-create.yml', '.github/workflows/demo.yml', 'LICENSE']) {
 		if (existsSync(path(rel))) {
 			rmSync(path(rel), { recursive: true, force: true })
 			removed.push(`${rel} (removed)`)

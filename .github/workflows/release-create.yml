@@ -1,4 +1,5 @@
-# Publishes create/ (the create-nuxt-ai-starter package) to npm when a create-v<version> tag is pushed.
+# Publishes create/ (the create-nuxt-ai-starter package) to npm when a create-v<version> tag is pushed,
+# then creates a GitHub release for the tag with notes generated from the commits since the last one.
 # Uses npm trusted publishing (OIDC): no npm token is stored anywhere, and no 2FA prompt is needed.
 # Release: bump "version" in create/package.json, commit, then
 #   git tag create-v<version> && git push origin create-v<version>
@@ -10,7 +11,7 @@ on:
     tags: ['create-v*']
 
 permissions:
-  contents: read
+  contents: write
   id-token: write
 
 jobs:
@@ -45,3 +46,8 @@ jobs:
 
       - name: Publish
         run: npm publish --access public
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --title "create-nuxt-ai-starter $(node -p "require('./package.json').version")" --generate-notes --verify-tag

@@ -66,3 +66,7 @@ Node.js 24 or newer. Git is optional (needed for the pre-commit hook).
 
 - Template and docs: https://github.com/razmatinyan/nuxt-ai-starter
 - Issues: https://github.com/razmatinyan/nuxt-ai-starter/issues
+
+## License
+
+MIT

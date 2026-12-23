@@ -1,0 +1,41 @@
+# Records the README demo GIF (ai/demo/demo.gif) from ai/demo/demo.tape and commits it when it changed.
+# Run it from the Actions tab after a change to the wizard's questions.
+# Template-only: the setup wizard deletes this file from projects it sets up.
+name: Record README demo
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+
+      - name: Git identity for the generated project
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config --global init.defaultBranch main
+
+      - uses: charmbracelet/vhs-action@v2
+        with:
+          path: ai/demo/demo.tape
+
+      - name: Commit the GIF
+        run: |
+          git add ai/demo/demo.gif
+          if git diff --cached --quiet; then
+            echo "GIF unchanged"
+            exit 0
+          fi
+          git commit -m "docs: record README demo"
+          git push

@@ -90,7 +90,7 @@ jobs:
         shell: bash
         working-directory: ${{ runner.temp }}/app
         run: |
-          for path in ai create .claude-plugin .github/workflows/starter.yml .github/workflows/release-create.yml; do
+          for path in ai create .claude-plugin .github/workflows/starter.yml .github/workflows/release-create.yml .github/workflows/demo.yml LICENSE; do
             if [ -e "$path" ]; then echo "::error::$path should not be in the project"; exit 1; fi
           done
 
@@ -155,7 +155,7 @@ jobs:
       - name: The wizard removed the template tooling
         working-directory: ${{ runner.temp }}/copy
         run: |
-          for path in ai create .claude-plugin .github/workflows/starter.yml .github/workflows/release-create.yml; do
+          for path in ai create .claude-plugin .github/workflows/starter.yml .github/workflows/release-create.yml .github/workflows/demo.yml LICENSE; do
             if [ -e "$path" ]; then echo "::error::$path should have been removed"; exit 1; fi
           done
           npm run lint
@@ -195,7 +195,7 @@ jobs:
       - name: Check the created project
         working-directory: ${{ runner.temp }}/created-app
         run: |
-          for path in ai create .claude-plugin .github/workflows/starter.yml .github/workflows/release-create.yml; do
+          for path in ai create .claude-plugin .github/workflows/starter.yml .github/workflows/release-create.yml .github/workflows/demo.yml LICENSE; do
             if [ -e "$path" ]; then echo "::error::$path should not be in the project"; exit 1; fi
           done
           node -e "process.exit(require('./ai.config.json').setupDone ? 0 : 1)"

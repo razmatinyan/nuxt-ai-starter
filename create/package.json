@@ -20,6 +20,7 @@
 	"homepage": "https://github.com/razmatinyan/nuxt-ai-starter#readme",
 	"bugs": "https://github.com/razmatinyan/nuxt-ai-starter/issues",
 	"author": "razmatinyan",
+	"license": "MIT",
 	"keywords": [
 		"nuxt",
 		"nuxt4",
