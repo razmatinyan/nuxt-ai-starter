@@ -1,0 +1,110 @@
+# Smoke test for the template itself: runs the setup wizard with different choices and checks that each
+# result passes lint, typecheck, tests and build, and that the agent format hook works.
+# The wizard deletes this file from projects it sets up (they get their own ci.yml).
+name: Starter smoke test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  setup:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Minimal · pnpm · Windows
+            os: windows-latest
+            pm: pnpm
+            preset: minimal
+
+          - name: SaaS (Nuxt UI, auth, NuxtHub Postgres, Redis, Docker) · pnpm
+            os: ubuntu-latest
+            pm: pnpm
+            preset: saas
+            docker: true
+
+          - name: Content site + GSAP + Lenis · npm
+            os: ubuntu-latest
+            pm: npm
+            config: >-
+              {"project":{"name":"content-motion","siteUrl":"https://example.com"},
+              "modules":{"ui":"nuxt-ui","auth":"none","database":"none","orm":"nuxthub","redis":false,
+              "extras":["test-utils","image","content","seo","scripts","a11y","gsap","lenis"]},
+              "docker":{"services":false,"production":false}}
+
+          - name: shadcn + Drizzle Postgres + Redis · npm
+            os: ubuntu-latest
+            pm: npm
+            config: >-
+              {"project":{"name":"drizzle-redis","siteUrl":"http://localhost:3000"},
+              "modules":{"ui":"shadcn","auth":"auth-utils","database":"postgresql","orm":"drizzle","redis":true,
+              "extras":["test-utils","zod","vueuse","security"]},
+              "docker":{"services":true,"production":false}}
+
+          - name: UI SDK + Prisma SQLite · pnpm
+            os: ubuntu-latest
+            pm: pnpm
+            config: >-
+              {"project":{"name":"prisma-sqlite","siteUrl":"http://localhost:3000"},
+              "modules":{"ui":"ui-sdk","auth":"none","database":"sqlite","orm":"prisma","redis":false,
+              "extras":["test-utils","zod"]},
+              "docker":{"services":false,"production":false}}
+
+    env:
+      SKIP_INSTALL_SIMPLE_GIT_HOOKS: 1
+      RUN: ${{ matrix.pm == 'pnpm' && 'pnpm' || 'npm run' }}
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+        if: matrix.pm == 'pnpm'
+        with:
+          version: 12
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+
+      - name: Write the module choices
+        if: matrix.config
+        shell: bash
+        run: echo '${{ matrix.config }}' > ai.config.json
+
+      - name: Run the setup wizard
+        shell: bash
+        run: node ai/setup/index.mjs --yes --pm ${{ matrix.pm }} ${{ matrix.preset && format('--preset {0}', matrix.preset) || '' }}
+
+      - name: Lint
+        shell: bash
+        run: $RUN lint
+
+      - name: Typecheck
+        shell: bash
+        run: $RUN typecheck
+
+      - name: Tests
+        shell: bash
+        run: ${{ matrix.pm == 'pnpm' && 'pnpm run --if-present test' || 'npm run test --if-present' }}
+
+      - name: Build
+        shell: bash
+        run: $RUN build
+
+      - name: Agent format hook
+        shell: bash
+        run: node ai/setup/test/format-hook.mjs
+
+      - name: Docker image builds
+        if: matrix.docker
+        run: docker build -t starter-smoke .

@@ -24,7 +24,8 @@ export function generateApp(config, stack, { force = false } = {}) {
 			written.push(`${file} (kept yours; it differs from the template for your current choices, see ai/setup/templates/)`)
 		}
 	}
-	for (const file of stack.removes) {
+	// The template repo's own smoke test doesn't belong in projects created from it.
+	for (const file of ['.github/workflows/starter.yml', ...stack.removes]) {
 		if (existsSync(path(file))) {
 			rmSync(path(file))
 			written.push(`${file} (removed)`)

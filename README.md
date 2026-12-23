@@ -1,17 +1,24 @@
 # Nuxt AI starter
+n[![Starter smoke test](https://github.com/razmatinyan/nuxt-ai-starter/actions/workflows/starter.yml/badge.svg)](https://github.com/razmatinyan/nuxt-ai-starter/actions/workflows/starter.yml)
 
 A Nuxt 4 starter set up for AI-assisted development with **Claude Code, Codex, Cursor and GitHub Copilot**. One setup wizard installs the modules you pick and writes the agent rules, skills, MCP config and formatting so people and agents produce the same code.
 
 ## Quick start
 
 ```bash
-# 1. Create a project from this template (or use GitHub's "Use this template")
-npx giget@latest gh:razmatinyan/nuxt-ai-starter my-app
+# 1. Create a project from this template (Nuxt's own project creator)
+npm create nuxt@latest my-app -- -t gh:razmatinyan/nuxt-ai-starter --no-install
 cd my-app
 
 # 2. Run the setup wizard (no dependencies needed, it installs them)
 node ai/setup/index.mjs
 ```
+
+Other ways to get the files (all give you a fresh copy without this repo's git history):
+
+- **GitHub:** "Use this template" on the repo page creates your own repo from it, then clone that.
+- **pnpm:** `pnpm create nuxt my-app -t gh:razmatinyan/nuxt-ai-starter --no-install`
+- **giget:** `npx giget@latest gh:razmatinyan/nuxt-ai-starter my-app`, the UnJS download tool that `create nuxt` uses under the hood.
 
 The wizard asks:
 
@@ -26,7 +33,7 @@ The wizard asks:
    - Docker: compose for local Postgres/Redis, production Dockerfile
 4. **AI agent rules**: which tools, comment style, when to run typecheck/build, targeted tests, AI co-author line, decision notes, Playwright MCP
 
-Non-interactive: `node ai/setup/index.mjs --yes --preset saas` (presets: `minimal`, `saas`, `content`, `custom`).
+Non-interactive: `node ai/setup/index.mjs --yes --preset saas --pm pnpm` (presets: `minimal`, `saas`, `content`, `custom`).
 
 ## What you get
 

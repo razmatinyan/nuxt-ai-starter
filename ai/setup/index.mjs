@@ -5,6 +5,7 @@
 //   node ai/setup/index.mjs --agents-only   only regenerate AI agent files from ai.config.json (no installs)
 //   node ai/setup/index.mjs --yes           accept defaults / the saved config without asking
 //   node ai/setup/index.mjs --preset saas   start from a preset (minimal | saas | content | custom)
+//   node ai/setup/index.mjs --pm npm        package manager (pnpm | npm) without asking
 //   node ai/setup/index.mjs --no-install    write files but don't install packages
 //   node ai/setup/index.mjs --force         rewrite nuxt.config.ts and app.vue even if they exist
 import { execSync, spawnSync } from 'node:child_process'
@@ -24,6 +25,7 @@ const { values: args } = parseArgs({
 		'agents-only': { type: 'boolean', default: false },
 		'yes': { type: 'boolean', short: 'y', default: false },
 		'preset': { type: 'string' },
+		'pm': { type: 'string' },
 		'install': { type: 'boolean', default: true },
 		'force': { type: 'boolean', default: false },
 	},
@@ -93,11 +95,15 @@ async function main() {
 }
 
 function defaultsFrom(saved) {
+	if (args.pm && !['pnpm', 'npm'].includes(args.pm)) {
+		throw new Error(`--pm must be pnpm or npm, got "${args.pm}"`)
+	}
+	const packageManager = args.pm ?? saved?.packageManager ?? detectPackageManager()
 	const preset = presets[args.preset ?? 'saas'] ?? presets.saas
 	return {
 		version: CONFIG_VERSION,
-		packageManager: saved?.packageManager ?? detectPackageManager(),
-		packageManagerVersion: saved?.packageManagerVersion ?? versionOf(saved?.packageManager ?? detectPackageManager()),
+		packageManager,
+		packageManagerVersion: (!args.pm && saved?.packageManagerVersion) || versionOf(packageManager),
 		project: saved?.project ?? { name: basename(ROOT), siteUrl: 'http://localhost:3000' },
 		modules: saved?.modules ?? structuredClone(preset.modules),
 		docker: saved?.docker ?? { ...preset.docker },
@@ -109,7 +115,7 @@ function defaultsFrom(saved) {
 async function askAll(saved) {
 	const base = defaultsFrom(saved)
 
-	const packageManager = await select('Package manager', { pnpm: { label: 'pnpm', hint: 'recommended' }, npm: { label: 'npm' } }, base.packageManager)
+	const packageManager = args.pm ?? await select('Package manager', { pnpm: { label: 'pnpm', hint: 'recommended' }, npm: { label: 'npm' } }, base.packageManager)
 	const name = await text('Project name', base.project.name)
 
 	const presetKey = args.preset ?? await select('Start from a preset', presets, saved ? 'custom' : 'saas')
