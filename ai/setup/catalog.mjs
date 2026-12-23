@@ -617,6 +617,13 @@ export const agentTools = {
 	copilot: { label: 'GitHub Copilot (VS Code)' },
 }
 
+// Editor settings that make saving run ESLint's fix-all (see generate-editors.mjs).
+export const editors = {
+	vscode: { label: 'VS Code / Cursor / Windsurf', hint: '.vscode/settings.json + recommended extensions' },
+	zed: { label: 'Zed', hint: '.zed/settings.json' },
+	jetbrains: { label: 'WebStorm / JetBrains', hint: 'no files; uses .editorconfig, one setting to switch on' },
+}
+
 // Off = agents ask first. The defaults match agentDefaults.
 export const agentBehaviour = {
 	'verify-after-feature': { label: 'Run typecheck and build after each finished feature', hint: 'never after small edits; off = ask first' },

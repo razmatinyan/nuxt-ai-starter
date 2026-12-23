@@ -40,7 +40,8 @@ jobs:
               {"project":{"name":"content-motion","siteUrl":"https://example.com"},
               "modules":{"ui":"nuxt-ui","auth":"none","database":"none","orm":"nuxthub","redis":false,
               "extras":["test-utils","image","content","seo","scripts","a11y","gsap","lenis"]},
-              "docker":{"services":false,"production":false}}
+              "docker":{"services":false,"production":false},"editors":["zed"]}
+            editors: zed
 
           - name: shadcn + Drizzle Postgres + Redis · npm
             os: ubuntu-latest
@@ -92,6 +93,14 @@ jobs:
           for path in ai create .claude-plugin .github/workflows/starter.yml .github/workflows/release-create.yml; do
             if [ -e "$path" ]; then echo "::error::$path should not be in the project"; exit 1; fi
           done
+
+      - name: Editor settings follow the choice
+        if: matrix.editors == 'zed'
+        shell: bash
+        working-directory: ${{ runner.temp }}/app
+        run: |
+          [ -f .zed/settings.json ] || { echo "::error::.zed/settings.json missing"; exit 1; }
+          [ ! -e .vscode/settings.json ] || { echo "::error::.vscode/settings.json should not be written"; exit 1; }
 
       - name: Lint
         shell: bash

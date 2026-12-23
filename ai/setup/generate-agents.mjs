@@ -1,8 +1,8 @@
 // Writes the AI agent side: AGENTS.md, CLAUDE.md, tool settings, MCP configs, skills and subagents.
 // Safe to re-run at any time (`ai:config`): everything here is generated from ai.config.json.
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
-import { path, pm, sourcePath, write, writeJson } from './utils.mjs'
+import { resolve } from 'node:path'
+import { path, pm, removePaths, sourcePath, write, writeJson } from './utils.mjs'
 import { stackSummary } from './resolve.mjs'
 
 // Skills, subagents and the format hook come from the template's Claude Code plugin folder.
@@ -338,17 +338,6 @@ function syncAgents(targetDir) {
 // The format hook runs the project's ESLint after Claude Code / Codex edit a file.
 function writeFormatHook() {
 	return write(FORMAT_HOOK, readFileSync(sourcePath(PLUGIN, 'scripts', 'format-file.mjs'), 'utf8'))
-}
-
-function removePaths(paths) {
-	for (const target of paths) {
-		rmSync(path(target), { recursive: true, force: true })
-		// Don't leave an empty tool folder behind (e.g. .cursor/ after deselecting Cursor).
-		const parent = dirname(path(target))
-		if (parent !== path('.') && existsSync(parent) && readdirSync(parent).length === 0) {
-			rmSync(parent, { recursive: true, force: true })
-		}
-	}
 }
 
 function removeOurSkills(targetDir) {

@@ -7,6 +7,7 @@
 //   --yes            accept defaults / the saved config without asking
 //   --preset <name>  minimal | saas | content | custom
 //   --pm <name>      pnpm | npm
+//   --editors <list> vscode,zed,jetbrains (default: detected from the terminal or installed editors)
 //   --no-install     write files but don't install packages
 //   --force          rewrite nuxt.config.ts and app.vue even if they exist
 import { execSync, spawnSync } from 'node:child_process'
@@ -14,12 +15,13 @@ import { existsSync } from 'node:fs'
 import { basename } from 'node:path'
 import { parseArgs } from 'node:util'
 import {
-	agentBehaviour, agentDefaults, agentExtras, agentTools, auth, commentPolicies, databaseChoices, extraGroups, extras, presets, ui,
+	agentBehaviour, agentDefaults, agentExtras, agentTools, auth, commentPolicies, databaseChoices, editors, extraGroups, extras, presets, ui,
 } from './catalog.mjs'
 import { closePrompts, color, heading, multiselect, select, step, text } from './prompts.mjs'
 import { resolveStack, stackSummary } from './resolve.mjs'
 import { generateApp, writeFinalConfig } from './generate-app.mjs'
 import { generateAgents } from './generate-agents.mjs'
+import { detectEditors, generateEditors, parseEditors } from './generate-editors.mjs'
 import {
 	copySkeleton, getTarget, isInPlace, path, pm, readJson, removeTemplateOnly, setStripComments, setTarget, writeJson,
 } from './utils.mjs'
@@ -31,6 +33,7 @@ const { values: args } = parseArgs({
 		'yes': { type: 'boolean', short: 'y', default: false },
 		'preset': { type: 'string' },
 		'pm': { type: 'string' },
+		'editors': { type: 'string' },
 		'install': { type: 'boolean', default: true },
 		'force': { type: 'boolean', default: false },
 	},
@@ -52,7 +55,8 @@ async function main() {
 		if (!saved) {
 			throw new Error('ai.config.json not found in this folder. Set the project up first.')
 		}
-		config = args.yes ? { ...saved, agent: { ...agentDefaults, ...saved.agent } } : { ...saved, agent: await askAgents(saved.agent, 1, 1) }
+		const editors = editorsFrom(saved)
+		config = args.yes ? { ...saved, agent: { ...agentDefaults, ...saved.agent }, editors } : { ...saved, ...await askTools(saved.agent, editors, 1, 1) }
 	}
 	else {
 		config = args.yes ? defaultsFrom(saved) : await askAll(saved)
@@ -73,6 +77,8 @@ async function main() {
 	}
 	heading('Writing AI agent files')
 	list(generateAgents(config, stack))
+	heading('Writing editor settings')
+	list(generateEditors(config))
 
 	if (args['agents-only']) {
 		heading('Done')
@@ -114,6 +120,14 @@ function guardTemplateRepo() {
 	}
 }
 
+// Projects set up before the editor choice existed got VS Code settings; keep those.
+function editorsFrom(saved) {
+	if (args.editors) {
+		return parseEditors(args.editors)
+	}
+	return saved?.editors ?? (saved?.setupDone ? ['vscode'] : detectEditors())
+}
+
 function defaultsFrom(saved) {
 	if (args.pm && !['pnpm', 'npm'].includes(args.pm)) {
 		throw new Error(`--pm must be pnpm or npm, got "${args.pm}"`)
@@ -128,6 +142,7 @@ function defaultsFrom(saved) {
 		modules: saved?.modules ?? structuredClone(preset.modules),
 		docker: saved?.docker ?? { ...preset.docker },
 		agent: { ...agentDefaults, ...saved?.agent },
+		editors: editorsFrom(saved),
 		setupDone: saved?.setupDone ?? false,
 	}
 }
@@ -181,8 +196,8 @@ async function askAll(saved) {
 	const needsSite = modules.extras.some(key => extras[key]?.site)
 	const siteUrl = needsSite ? await text('Production site URL (SEO, llms.txt)', base.project.siteUrl) : base.project.siteUrl
 
-	// Step 3: how AI agents work in the project.
-	const agent = await askAgents(base.agent, 3, 3)
+	// Step 3: how AI agents work in the project, and the editors to write settings for.
+	const { agent, editors: chosenEditors } = await askTools(base.agent, base.editors, 3, 3)
 
 	return {
 		...base,
@@ -192,14 +207,16 @@ async function askAll(saved) {
 		modules,
 		docker,
 		agent,
+		editors: chosenEditors,
 	}
 }
 
-async function askAgents(current, index, total) {
+async function askTools(current, currentEditors, index, total) {
 	const agent = { ...agentDefaults, ...current }
-	step(index, total, 'AI agents', 'tools and what agents may do without asking')
+	step(index, total, 'AI agents and editors', 'tools, what agents may do without asking, editor settings')
 	const defaults = [
 		...agent.tools,
+		...currentEditors.map(key => `editor:${key}`),
 		...(agent.verify === 'after-feature' ? ['verify-after-feature'] : []),
 		...(agent.targetedTests ? ['targeted-tests'] : []),
 		...(agent.coAuthor ? ['co-author'] : []),
@@ -210,6 +227,7 @@ async function askAgents(current, index, total) {
 		{ title: 'AI tools the team uses', options: agentTools },
 		{ title: 'Agents may, without asking', options: agentBehaviour },
 		{ title: 'Extras', options: agentExtras },
+		{ title: 'Editors the team uses (ESLint fix on save)', options: Object.fromEntries(Object.entries(editors).map(([key, option]) => [`editor:${key}`, option])) },
 	], defaults))
 	agent.tools = Object.keys(agentTools).filter(key => picked.has(key))
 	agent.verify = picked.has('verify-after-feature') ? 'after-feature' : 'on-request'
@@ -218,7 +236,7 @@ async function askAgents(current, index, total) {
 	agent.decisionDocs = picked.has('decision-docs')
 	agent.playwrightMcp = picked.has('playwright-mcp')
 	agent.comments = await select('Code comments (in agent code and generated files)', commentPolicies, agent.comments)
-	return agent
+	return { agent, editors: Object.keys(editors).filter(key => picked.has(`editor:${key}`)) }
 }
 
 function databaseKey(modules) {
@@ -289,6 +307,9 @@ function done(config, stack) {
 	process.stdout.write(`  • Start the app: ${p.run('dev')}\n`)
 	for (const item of steps) {
 		process.stdout.write(`  • ${item}\n`)
+	}
+	if (config.editors?.includes('jetbrains')) {
+		process.stdout.write('  • WebStorm: Settings → JavaScript → Code Quality Tools → ESLint → Automatic configuration + Run eslint --fix on save\n')
 	}
 	if (config.agent.tools.includes('codex')) {
 		process.stdout.write('  • Codex: trust this project, then approve the format hook with /hooks\n')

@@ -1,4 +1,4 @@
-// Writes the Nuxt app side: nuxt.config.ts, package.json fields, module files, env, Docker, CI, editor settings.
+// Writes the Nuxt app side: nuxt.config.ts, package.json fields, module files, env, Docker, CI.
 import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { path, pm, readJson, toJs, write, writeJson } from './utils.mjs'
 import { stackSummary } from './resolve.mjs'
@@ -47,8 +47,6 @@ export function generateApp(config, stack, { force = false } = {}) {
 	track('.dockerignore', writeOrRemove('.dockerignore', config.docker.production ? DOCKERIGNORE : null))
 
 	track('.github/workflows/ci.yml', write('.github/workflows/ci.yml', ciWorkflow(config, stack)))
-	track('.vscode/settings.json', write('.vscode/settings.json', VSCODE_SETTINGS))
-	track('.vscode/extensions.json', writeJson('.vscode/extensions.json', VSCODE_EXTENSIONS))
 
 	if (config.packageManager === 'pnpm') {
 		track('pnpm-workspace.yaml', write('pnpm-workspace.yaml', PNPM_WORKSPACE, { once: true }))
@@ -381,43 +379,6 @@ jobs:
     steps:
 ${steps.join('\n')}
 `
-}
-
-const VSCODE_SETTINGS = `{
-	// One formatter for everyone: ESLint, configured in nuxt.config.ts (eslint.config.stylistic).
-	// AI agents run the same ESLint through a hook after each edit, so saved files match byte for byte.
-	// The editor's own formatters (and Prettier) are switched off on purpose.
-	"editor.formatOnSave": false,
-	"editor.codeActionsOnSave": {
-		"source.fixAll.eslint": "explicit",
-		"source.organizeImports": "never"
-	},
-	"editor.defaultFormatter": "dbaeumer.vscode-eslint",
-	"eslint.format.enable": true,
-	"eslint.useFlatConfig": true,
-	"eslint.validate": ["javascript", "typescript", "vue", "css", "scss", "html"],
-	"prettier.enable": false,
-
-	"editor.insertSpaces": false,
-	"editor.tabSize": 3,
-	"editor.detectIndentation": false,
-	"files.eol": "\\n",
-	"files.insertFinalNewline": true,
-	"files.trimTrailingWhitespace": true,
-
-	"[markdown]": {
-		"files.trimTrailingWhitespace": false
-	},
-	"[yaml]": {
-		"editor.insertSpaces": true,
-		"editor.tabSize": 2
-	}
-}
-`
-
-const VSCODE_EXTENSIONS = {
-	recommendations: ['dbaeumer.vscode-eslint', 'Vue.volar', 'EditorConfig.EditorConfig'],
-	unwantedRecommendations: ['esbenp.prettier-vscode'],
 }
 
 // pnpm (v10.26+/12) only runs dependency install scripts allowed here; others fail the install.

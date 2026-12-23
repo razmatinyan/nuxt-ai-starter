@@ -50,6 +50,7 @@ npm create nuxt-ai-starter@latest my-app -- --preset saas --pm pnpm --yes
 | --- | --- |
 | `--preset <name>` | `minimal`, `saas`, `content` or `custom` |
 | `--pm <name>` | `pnpm` or `npm` |
+| `--editors <list>` | editor settings to write: `vscode` (also Cursor, Windsurf), `zed`, `jetbrains`, comma-separated. Default: the editor whose terminal you run it in, otherwise the installed ones |
 | `--yes`, `-y` | accept the defaults without asking |
 | `--no-install` | write the files only |
 | `--template`, `-t <source>` | another template source, e.g. `gh:razmatinyan/nuxt-ai-starter#my-branch` |

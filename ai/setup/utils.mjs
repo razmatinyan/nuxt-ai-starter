@@ -115,6 +115,17 @@ export function removeTemplateOnly() {
 	return removed
 }
 
+/** Deletes generated files for tools or editors that were deselected, and their folder once it is empty. */
+export function removePaths(paths) {
+	for (const target of paths) {
+		rmSync(path(target), { recursive: true, force: true })
+		const parent = dirname(path(target))
+		if (parent !== path('.') && existsSync(parent) && readdirSync(parent).length === 0) {
+			rmSync(parent, { recursive: true, force: true })
+		}
+	}
+}
+
 const HASH_COMMENTS = /(?:^|[\\/])(?:\.editorconfig|\.gitattributes|\.gitignore|\.dockerignore|Dockerfile|\.env(?:\.[\w-]+)?)$|\.(?:ya?ml|toml)$/
 const SLASH_COMMENTS = /\.(?:[cm]?[jt]s|vue|jsonc?|prisma)$/
 const DIRECTIVE = /^\s*\/\/(?:\/\s*<reference|\s*@ts-|\s*eslint-)/

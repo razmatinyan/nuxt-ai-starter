@@ -31,6 +31,7 @@ const { values: args, positionals } = parseArgs({
 		// Passed through to the setup wizard.
 		preset: { type: 'string' },
 		pm: { type: 'string' },
+		editors: { type: 'string' },
 		yes: { type: 'boolean', short: 'y' },
 		install: { type: 'boolean' },
 	},
@@ -53,6 +54,7 @@ Options:
 Setup wizard options:
   --preset <name>          minimal | saas | content | custom
   --pm <name>              pnpm | npm
+  --editors <list>         vscode,zed,jetbrains (default: detected)
   --yes, -y                accept defaults without asking
   --no-install             write files only`)
 	process.exit(0)
@@ -87,6 +89,7 @@ async function main() {
 			...(args.config ? ['--agents-only'] : []),
 			...(args.preset ? ['--preset', args.preset] : []),
 			...(args.pm ? ['--pm', args.pm] : []),
+			...(args.editors ? ['--editors', args.editors] : []),
 			...(args.yes ? ['--yes'] : []),
 			...(args.install === false ? ['--no-install'] : []),
 		]

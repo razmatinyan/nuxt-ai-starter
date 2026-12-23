@@ -15,6 +15,7 @@ A guide for the people on the team. The agents' own instructions are in `AGENTS.
 | `.claude/settings.json` | Team permissions, format hook, commit attribution | Personal overrides: `.claude/settings.local.json` (git-ignored) |
 | `.codex/config.toml`, `.codex/hooks.json` | Codex MCP server and format hook | Loaded after you trust the project |
 | `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json` | Nuxt MCP server for Claude, Cursor, Copilot | |
+| `.vscode/settings.json`, `.zed/settings.json` | ESLint fix on save in VS Code (and Cursor, Windsurf) or Zed | Only for the editors picked in `ai:config` |
 | `docs/ai-evals/` | Small eval set to compare models and instruction changes | See its README |
 
 ## Formatting: the same bytes whoever saves
@@ -23,7 +24,8 @@ There is **one formatter: ESLint** with stylistic rules (tabs shown 3 wide, sing
 
 | Who saves | What formats |
 | --- | --- |
-| You in VS Code / Cursor | ESLint fix on save (`.vscode/settings.json`); the editor's own formatter and Prettier are off |
+| You in VS Code / Cursor / Windsurf | ESLint fix on save (`.vscode/settings.json`); the editor's own formatter and Prettier are off |
+| You in Zed | ESLint fix-all on save (`.zed/settings.json`); Zed's formatters and Prettier are off. Zed offers to install its Vue extension when you open a `.vue` file |
 | Claude Code | PostToolUse hook → `.agents/hooks/format-file.mjs` |
 | Codex | PostToolUse hook (`.codex/hooks.json`) → same script |
 | Anything else | `pre-commit` hook → lint-staged → `eslint --fix` |
@@ -41,7 +43,7 @@ There is **one formatter: ESLint** with stylistic rules (tabs shown 3 wide, sing
 pnpm ai:config        # or: npm run ai:config
 ```
 
-Re-asks the AI agent step only (tools, what agents may do without asking, co-author line, decision notes, Playwright MCP, comment style) and regenerates `AGENTS.md`, `CLAUDE.md`, settings, MCP configs and the starter's skills. It never touches app code. It runs the latest `create-nuxt-ai-starter` from npm, so the project doesn't carry the wizard around. Commit the result so the whole team gets it.
+Re-asks the AI agent step only (tools, what agents may do without asking, co-author line, decision notes, Playwright MCP, comment style, editors) and regenerates `AGENTS.md`, `CLAUDE.md`, settings, MCP configs, editor settings and the starter's skills. It never touches app code. It runs the latest `create-nuxt-ai-starter` from npm, so the project doesn't carry the wizard around. Commit the result so the whole team gets it.
 
 To add modules or features the starter offers (GSAP, Redis, Docker, …) later: `pnpm ai:update` / `npm run ai:update`.
 
