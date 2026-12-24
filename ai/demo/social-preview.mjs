@@ -34,7 +34,7 @@ writeFileSync(html, `<!doctype html>
 </style></head>
 <body>
 	<div class="brand"><svg viewBox="0 0 24 24" fill="${brandIcons.nuxt.hex}"><path d="${brandIcons.nuxt.path}"/></svg>Nuxt AI starter</div>
-	<h1>Every AI agent writes <span>the same Nuxt code</span> as you do</h1>
+	<h1>Set up Nuxt and your AI agents<br><span>in one command</span></h1>
 	<div class="tiles">${tile('claude')}${tile('codex', '#f4f4f5')}${tile('cursor', '#f4f4f5')}${tile('copilot', '#f4f4f5')}</div>
 	<div class="command">npm create nuxt-ai-starter@latest</div>
 </body></html>
