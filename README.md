@@ -4,9 +4,9 @@
 [![Starter smoke test](https://github.com/razmatinyan/nuxt-ai-starter/actions/workflows/starter.yml/badge.svg)](https://github.com/razmatinyan/nuxt-ai-starter/actions/workflows/starter.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-**Claude Code, Codex, Cursor and GitHub Copilot write the same Nuxt code as you do.**
+**One command sets up a Nuxt 4 project with the right modules and ready-made rules for your AI coding agents.**
 
-Every agent reads one `AGENTS.md`, uses the same skills and the Nuxt MCP server, and every edit (yours or an agent's) goes through the same formatter. One command sets up a Nuxt 4 project with the modules you pick and the agent rules your team agrees on.
+Stop remembering which modules to install and which rules to write for the agent on every new project. A setup wizard asks what you need, installs the modules and writes one `AGENTS.md`, skills, MCP config and a shared formatter for Claude Code, Codex, Cursor and GitHub Copilot, so the agents work the way your team agreed. The defaults already cover rules that are easy to forget: no AI co-author line on commits, no typecheck or build after small edits without asking, and never reading `.env`.
 
 ```bash
 npm create nuxt-ai-starter@latest my-app
