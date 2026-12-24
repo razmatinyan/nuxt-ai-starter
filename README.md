@@ -100,6 +100,10 @@ create/                the create-nuxt-ai-starter npm package (downloads the tem
 - Bump `version` in `ai/plugin/.claude-plugin/plugin.json` when the plugin's skills or agents change, so installed copies update.
 - None of this ends up in projects. The wizard refuses to run in place inside this repository, so it can't delete its own tooling.
 
+## Questions and ideas
+
+Ask questions or suggest what the starter should support next in [Discussions](https://github.com/razmatinyan/nuxt-ai-starter/discussions). Bugs go to [Issues](https://github.com/razmatinyan/nuxt-ai-starter/issues).
+
 ## License
 
 [MIT](LICENSE). The plugins and the create command collect no data: see [PRIVACY.md](PRIVACY.md). Projects you create with the starter are yours: the wizard doesn't copy this license into them, and you don't need to credit the starter.
