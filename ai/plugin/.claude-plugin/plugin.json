@@ -6,6 +6,7 @@
 		"name": "razmatinyan",
 		"url": "https://github.com/razmatinyan"
 	},
+	"license": "MIT",
 	"homepage": "https://github.com/razmatinyan/nuxt-ai-starter",
 	"repository": "https://github.com/razmatinyan/nuxt-ai-starter",
 	"keywords": [
