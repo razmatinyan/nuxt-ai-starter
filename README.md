@@ -48,8 +48,8 @@ Each gives you a fresh copy without this repo's git history. Then run `npm run s
 ## What you get
 
 - **`AGENTS.md`**: one instruction file for every agent, generated from your answers. `CLAUDE.md` imports it.
-- **Skills**: feature workflow, data fetching, server API (`nuxt/server`), components, review, testing, database, auth, Nuxt UI, AI SDK, GSAP/Lenis motion, upgrades, plus `/verify`, `/commit` and `/model-eval`. Copied for Claude Code (`.claude/skills/`) and Codex (`.agents/skills/`).
-- **Subagent** for Claude Code: `nuxt-docs-researcher`. Reviews go through the `nuxt-review` skill, which runs Claude Code's built-in `/code-review` and adds Nuxt-specific checks.
+- **Skills**: feature workflow, data fetching, server API (`nuxt/server`), components, testing, database, auth, Nuxt UI, AI SDK, GSAP/Lenis motion, upgrades, plus `/verify`, `/commit` and `/model-eval`. Copied for Claude Code (`.claude/skills/`) and Codex (`.agents/skills/`).
+- **Subagents** for Claude Code: `nuxt-docs-researcher`, `code-reviewer`.
 - **Nuxt MCP server** (`https://nuxt.com/mcp`) configured for Claude Code, Codex, Cursor and Copilot.
 - **One formatter**: ESLint stylistic (tabs shown 3 wide, single quotes, no semicolons). Runs on save in the editor, after every agent edit (hooks), before every commit and in CI. See [docs/ai-workflow.md](docs/ai-workflow.md#formatting-the-same-bytes-whoever-saves).
 - **Sensible agent defaults**: no typecheck/build after small changes without approval, stay in scope, plan before big changes, ask before new dependencies, never read `.env`.

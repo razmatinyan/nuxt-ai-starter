@@ -11,7 +11,7 @@ const FORMAT_HOOK = '.agents/hooks/format-file.mjs'
 const NUXT_MCP = 'https://nuxt.com/mcp'
 
 // Skills every project gets; module-specific ones come from the catalog.
-const CORE_SKILLS = ['nuxt-feature', 'nuxt-data-fetching', 'nuxt-server-api', 'nuxt-components', 'nuxt-upgrade', 'nuxt-review', 'verify', 'commit', 'model-eval']
+const CORE_SKILLS = ['nuxt-feature', 'nuxt-data-fetching', 'nuxt-server-api', 'nuxt-components', 'nuxt-upgrade', 'verify', 'commit', 'model-eval']
 // User-invoked only: Claude reads `disable-model-invocation`, Codex reads agents/openai.yaml.
 const MANUAL_SKILLS = ['verify', 'commit', 'model-eval']
 
@@ -202,7 +202,7 @@ function claudeMd(config) {
 
 - Skills in \`.claude/skills/\` and subagents in \`.claude/agents/\` come from the starter; \`${p.run('ai:config')}\` refreshes them and keeps skills you added.
 - Use the \`nuxt-docs-researcher\` subagent for docs lookups so the main context stays focused.
-- For a second opinion, ask for a review: the \`nuxt-review\` skill runs the built-in \`/code-review\` and adds Nuxt checks (at most two review rounds). Weigh its findings yourself.
+- For a second opinion, use the \`code-reviewer\` subagent (fresh context, at most two review rounds). Weigh its findings yourself.
 - A PostToolUse hook formats every file you edit with ESLint. Don't run the linter just to format.
 - Personal preferences go in \`CLAUDE.local.md\` (git-ignored), not here.
 `
@@ -340,15 +340,9 @@ function adaptForCodex(dir, name) {
 	}
 }
 
-// Agents the starter used to ship; removed from projects that still have them.
-const RETIRED_AGENTS = ['code-reviewer.md']
-
 function syncAgents(targetDir) {
 	const source = sourcePath(PLUGIN, 'agents')
 	mkdirSync(path(targetDir), { recursive: true })
-	for (const file of RETIRED_AGENTS) {
-		rmSync(path(targetDir, file), { force: true })
-	}
 	for (const file of readdirSync(source)) {
 		cpSync(resolve(source, file), path(targetDir, file))
 	}
