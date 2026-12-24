@@ -65,7 +65,7 @@ To add your own skill: create `.claude/skills/<name>/SKILL.md` with frontmatter 
 - **Expect a follow-up round.** The best results usually come from one rough pass, then a targeted second request.
 - **When requirements change mid-task**, say what stays the same ("everything not mentioned stays as it was").
 - **Ask for a plan first** on anything big; ask for a time estimate if it matters.
-- For a second opinion in Claude Code, ask for a review by the `code-reviewer` subagent (fresh context, at most two rounds).
+- For a second opinion in Claude Code, ask for a review by the `code-reviewer` subagent (fresh context, read-only, at most two rounds). It uses Claude Code's built-in `/code-review` when it can and adds Nuxt checks (SSR and hydration, server routes, accessibility).
 
 ## Maintenance
 

@@ -1,6 +1,6 @@
 {
 	"name": "nuxt-ai-skills",
-	"version": "0.3.0",
+	"version": "0.3.1",
 	"description": "Nuxt 4 skills and subagents for AI-assisted development: features, data fetching, server API, testing, upgrades. Works with the Nuxt MCP server.",
 	"author": {
 		"name": "razmatinyan",

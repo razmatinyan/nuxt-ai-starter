@@ -202,7 +202,7 @@ function claudeMd(config) {
 
 - Skills in \`.claude/skills/\` and subagents in \`.claude/agents/\` come from the starter; \`${p.run('ai:config')}\` refreshes them and keeps skills you added.
 - Use the \`nuxt-docs-researcher\` subagent for docs lookups so the main context stays focused.
-- For a second opinion, use the \`code-reviewer\` subagent (fresh context, at most two review rounds). Weigh its findings yourself.
+- For a second opinion, use the \`code-reviewer\` subagent (fresh context, read-only; it uses the built-in \`/code-review\` when it can and adds Nuxt checks; at most two review rounds). Weigh its findings yourself.
 - A PostToolUse hook formats every file you edit with ESLint. Don't run the linter just to format.
 - Personal preferences go in \`CLAUDE.local.md\` (git-ignored), not here.
 `
