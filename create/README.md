@@ -10,7 +10,7 @@ npm create nuxt-ai-starter@latest my-app
 pnpm create nuxt-ai-starter my-app
 ```
 
-It runs the setup wizard of the [Nuxt AI starter](https://github.com/razmatinyan/nuxt-ai-starter) and writes only your project's files into `my-app`. The wizard installs the modules you pick and writes the agent rules, skills, MCP config and formatting, so people and AI agents produce the same code. It runs `git init` too.
+It runs the setup wizard of the [Nuxt AI starter](https://github.com/razmatinyan/nuxt-ai-starter) and writes only your project's files into `my-app`. The wizard installs the modules you pick and writes the agent rules, skills, MCP config and formatting, so you don't have to remember any of it on every new project. The defaults cover rules that are easy to forget, such as no AI co-author line on commits and no typecheck or build after small edits without asking. It runs `git init` too.
 
 ## What the wizard asks
 
