@@ -6,7 +6,7 @@
 	},
 	"plugins": [
 		{
-			"name": "nuxt-ai",
+			"name": "nuxt-ai-skills",
 			"source": "./ai/plugin",
 			"description": "Nuxt 4 skills and subagents for AI-assisted development."
 		},

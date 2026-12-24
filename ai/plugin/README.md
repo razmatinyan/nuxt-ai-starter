@@ -1,4 +1,4 @@
-# nuxt-ai: Claude Code plugin
+# nuxt-ai-skills: Claude Code plugin
 
 The skills and subagents from the Nuxt AI starter, packaged for **existing Nuxt projects**. Projects created from the template don't need it: the wizard copies the same skills into `.claude/skills/` (installing both would list every skill twice).
 
@@ -8,7 +8,7 @@ In Claude Code:
 
 ```
 /plugin marketplace add razmatinyan/nuxt-ai-starter
-/plugin install nuxt-ai@nuxt-ai-starter
+/plugin install nuxt-ai-skills@nuxt-ai-starter
 ```
 
 To have teammates prompted automatically, add to the project's `.claude/settings.json`:
@@ -21,12 +21,12 @@ To have teammates prompted automatically, add to the project's `.claude/settings
 		}
 	},
 	"enabledPlugins": {
-		"nuxt-ai@nuxt-ai-starter": true
+		"nuxt-ai-skills@nuxt-ai-starter": true
 	}
 }
 ```
 
-Skills are namespaced: `/nuxt-ai:verify`, `/nuxt-ai:commit`, and so on.
+Skills are namespaced: `/nuxt-ai-skills:verify`, `/nuxt-ai-skills:commit`, and so on.
 
 ## What it expects from the project
 

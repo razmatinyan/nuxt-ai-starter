@@ -2,7 +2,7 @@
 
 Agents write files directly, so your editor's format-on-save never runs for them. This plugin closes that gap: after Claude Code edits or writes a file, a hook runs the project's own ESLint with `--fix` on that file, so agent edits match the code you write yourself.
 
-It is a separate plugin from `nuxt-ai` (skills and subagents) because Anthropic's plugin directory only accepts command hooks from verified organizations. Install it from this repository's marketplace.
+It is a separate plugin from `nuxt-ai-skills` (skills and subagents) because Anthropic's plugin directory only accepts command hooks from verified organizations. Install it from this repository's marketplace.
 
 ## Install
 
