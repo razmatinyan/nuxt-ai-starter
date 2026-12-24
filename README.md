@@ -84,9 +84,10 @@ docs/                       architecture, decisions, AI workflow, evals
 ## Working on the starter itself
 
 ```
-ai/setup/       the wizard (zero dependencies); catalog.mjs lists every option
-ai/plugin/      Claude Code plugin: skills, subagents, format hook (source for every project)
-create/         the create-nuxt-ai-starter npm package (downloads the template, runs the wizard)
+ai/setup/              the wizard (zero dependencies); catalog.mjs lists every option
+ai/plugin/             Claude Code plugin: skills and subagents (source for every project)
+ai/plugin-format-hook/ Claude Code plugin: the format-on-edit hook (the wizard copies its script into projects)
+create/                the create-nuxt-ai-starter npm package (downloads the template, runs the wizard)
 ```
 
 - Try a change without publishing: `node ai/setup/index.mjs --target ../test-app`, or `node create/index.mjs ../test-app --template .` (after `npm install --prefix create`).

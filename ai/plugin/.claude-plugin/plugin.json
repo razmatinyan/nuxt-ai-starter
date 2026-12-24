@@ -1,7 +1,7 @@
 {
 	"name": "nuxt-ai",
-	"version": "0.2.0",
-	"description": "Nuxt 4 skills, subagents and a format-on-edit hook for AI-assisted development. Works with the Nuxt MCP server.",
+	"version": "0.3.0",
+	"description": "Nuxt 4 skills and subagents for AI-assisted development: features, data fetching, server API, testing, upgrades. Works with the Nuxt MCP server.",
 	"author": {
 		"name": "razmatinyan",
 		"url": "https://github.com/razmatinyan"
@@ -13,7 +13,6 @@
 		"nuxt",
 		"vue",
 		"skills",
-		"eslint",
 		"gsap",
 		"lenis"
 	]

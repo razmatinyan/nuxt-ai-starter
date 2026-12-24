@@ -350,7 +350,7 @@ function syncAgents(targetDir) {
 
 // The format hook runs the project's ESLint after Claude Code / Codex edit a file.
 function writeFormatHook() {
-	return write(FORMAT_HOOK, readFileSync(sourcePath(PLUGIN, 'scripts', 'format-file.mjs'), 'utf8'))
+	return write(FORMAT_HOOK, readFileSync(sourcePath('ai/plugin-format-hook', 'scripts', 'format-file.mjs'), 'utf8'))
 }
 
 function removeOurSkills(targetDir) {

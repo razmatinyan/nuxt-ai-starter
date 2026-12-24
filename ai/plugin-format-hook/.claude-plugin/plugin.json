@@ -1,0 +1,18 @@
+{
+	"name": "nuxt-ai-format",
+	"version": "0.1.0",
+	"description": "Runs the project's own ESLint on every file Claude Code edits, so agent edits are formatted like yours. For Nuxt projects with @nuxt/eslint.",
+	"author": {
+		"name": "razmatinyan",
+		"url": "https://github.com/razmatinyan"
+	},
+	"license": "MIT",
+	"homepage": "https://github.com/razmatinyan/nuxt-ai-starter",
+	"repository": "https://github.com/razmatinyan/nuxt-ai-starter",
+	"keywords": [
+		"nuxt",
+		"eslint",
+		"hook",
+		"formatting"
+	]
+}

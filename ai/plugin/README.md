@@ -1,6 +1,6 @@
 # nuxt-ai: Claude Code plugin
 
-The skills, subagents and format-on-edit hook from the Nuxt AI starter, packaged for **existing Nuxt projects**. Projects created from the template don't need it: the wizard copies the same skills into `.claude/skills/` (installing both would list every skill twice).
+The skills and subagents from the Nuxt AI starter, packaged for **existing Nuxt projects**. Projects created from the template don't need it: the wizard copies the same skills into `.claude/skills/` (installing both would list every skill twice).
 
 ## Install
 
@@ -30,9 +30,16 @@ Skills are namespaced: `/nuxt-ai:verify`, `/nuxt-ai:commit`, and so on.
 
 ## What it expects from the project
 
-- **Format hook**: runs the project's own ESLint (`node_modules/eslint`) on each edited file, after `nuxt prepare` has generated `.nuxt/eslint.config.mjs`. Without `@nuxt/eslint` it does nothing.
 - **Skills** refer to `AGENTS.md` for commands, stack notes and the verification policy. Add one to the project (copy the template's and trim it).
 - **Nuxt MCP server**: `claude mcp add --transport http nuxt https://nuxt.com/mcp`.
+
+## Format on edit
+
+The hook that runs ESLint after every agent edit is a separate plugin, [nuxt-ai-format](../plugin-format-hook/README.md), because Anthropic's plugin directory only accepts command hooks from verified organizations:
+
+```
+/plugin install nuxt-ai-format@nuxt-ai-starter
+```
 
 ## Updating
 
