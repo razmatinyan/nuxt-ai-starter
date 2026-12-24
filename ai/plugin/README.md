@@ -35,12 +35,8 @@ Skills are namespaced: `/nuxt-ai-skills:verify`, `/nuxt-ai-skills:commit`, and s
 
 ## Format on edit
 
-The hook that runs ESLint after every agent edit is a separate plugin, [nuxt-ai-format](../plugin-format-hook/README.md), because Anthropic's plugin directory only accepts command hooks from verified organizations:
+The hook that runs ESLint after every agent edit is a separate plugin, [nuxt-ai-format](https://github.com/razmatinyan/nuxt-ai-starter/tree/main/ai/plugin-format-hook), because Anthropic's plugin directory only accepts command hooks from verified organizations:
 
 ```
 /plugin install nuxt-ai-format@nuxt-ai-starter
 ```
-
-## Updating
-
-Bump `version` in `.claude-plugin/plugin.json` when skills change, so installed copies update.

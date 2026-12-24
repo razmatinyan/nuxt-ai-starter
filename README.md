@@ -97,6 +97,7 @@ create/                the create-nuxt-ai-starter npm package (downloads the tem
   2. `git tag create-v<version> && git push origin create-v<version>`
 - `node ai/demo/social-preview.mjs` renders `ai/demo/social-preview.png`, the repo's social preview (upload it in Settings → General → Social preview).
 - `ai/demo/demo.tape` records the GIF above. After a change to the wizard's questions, run the "Record README demo" workflow from the Actions tab; it commits the new GIF.
+- Bump `version` in `ai/plugin/.claude-plugin/plugin.json` when the plugin's skills or agents change, so installed copies update.
 - None of this ends up in projects. The wizard refuses to run in place inside this repository, so it can't delete its own tooling.
 
 ## License
