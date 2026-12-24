@@ -12,6 +12,7 @@
 	"repository": "https://github.com/razmatinyan/nuxt-ai-starter",
 	"documentationUrl": "https://github.com/razmatinyan/nuxt-ai-starter/tree/main/ai/plugin",
 	"supportUrl": "https://github.com/razmatinyan/nuxt-ai-starter/issues",
+	"privacyPolicyUrl": "https://github.com/razmatinyan/nuxt-ai-starter/blob/main/PRIVACY.md",
 	"keywords": [
 		"nuxt",
 		"vue",
